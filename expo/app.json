@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "Untitled",
+    "name": "WİTCH",
     "slug": "pfa93682786a84fa9af9041c63897de3f",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "scheme": "pfa93682786a84fa9af9041c63897de3f",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -24,7 +28,15 @@
       "expo-status-bar",
       "expo-web-browser",
       "expo-image",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Kahve falınız için fincanınızın fotoğrafını seçmenizi sağlar.",
+          "cameraPermission": "Kahve falınız için fincanınızın fotoğrafını çekmenizi sağlar.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "android": {
       "package": "app.pfa93682786a84fa9af9041c63897de3f"

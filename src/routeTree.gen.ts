@@ -10,33 +10,127 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiPublicHoroscopeRouteImport } from './routes/api/public/horoscope'
+import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicReadingsRouteImport } from './routes/api/public/readings'
+import { Route as ApiPublicSessionRequestsRouteImport } from './routes/api/public/session-requests'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicMeConfirmRouteImport } from './routes/api/public/me.confirm'
+import { Route as ApiPublicReadingsIdRouteImport } from './routes/api/public/readings.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicHoroscopeRoute = ApiPublicHoroscopeRouteImport.update({
+  id: '/api/public/horoscope',
+  path: '/api/public/horoscope',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
+  id: '/api/public/me',
+  path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicReadingsRoute = ApiPublicReadingsRouteImport.update({
+  id: '/api/public/readings',
+  path: '/api/public/readings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicSessionRequestsRoute =
+  ApiPublicSessionRequestsRouteImport.update({
+    id: '/api/public/session-requests',
+    path: '/api/public/session-requests',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMeConfirmRoute = ApiPublicMeConfirmRouteImport.update({
+  id: '/confirm',
+  path: '/confirm',
+  getParentRoute: () => ApiPublicMeRoute,
+} as any)
+const ApiPublicReadingsIdRoute = ApiPublicReadingsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicReadingsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/public/horoscope': typeof ApiPublicHoroscopeRoute
+  '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
+  '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/me/confirm': typeof ApiPublicMeConfirmRoute
+  '/api/public/readings/$id': typeof ApiPublicReadingsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/public/horoscope': typeof ApiPublicHoroscopeRoute
+  '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
+  '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/me/confirm': typeof ApiPublicMeConfirmRoute
+  '/api/public/readings/$id': typeof ApiPublicReadingsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/public/horoscope': typeof ApiPublicHoroscopeRoute
+  '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
+  '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/me/confirm': typeof ApiPublicMeConfirmRoute
+  '/api/public/readings/$id': typeof ApiPublicReadingsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/api/public/horoscope'
+    | '/api/public/me'
+    | '/api/public/readings'
+    | '/api/public/session-requests'
+    | '/api/public/version'
+    | '/api/public/me/confirm'
+    | '/api/public/readings/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/api/public/horoscope'
+    | '/api/public/me'
+    | '/api/public/readings'
+    | '/api/public/session-requests'
+    | '/api/public/version'
+    | '/api/public/me/confirm'
+    | '/api/public/readings/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/horoscope'
+    | '/api/public/me'
+    | '/api/public/readings'
+    | '/api/public/session-requests'
+    | '/api/public/version'
+    | '/api/public/me/confirm'
+    | '/api/public/readings/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiPublicHoroscopeRoute: typeof ApiPublicHoroscopeRoute
+  ApiPublicMeRoute: typeof ApiPublicMeRouteWithChildren
+  ApiPublicReadingsRoute: typeof ApiPublicReadingsRouteWithChildren
+  ApiPublicSessionRequestsRoute: typeof ApiPublicSessionRequestsRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +142,88 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/horoscope': {
+      id: '/api/public/horoscope'
+      path: '/api/public/horoscope'
+      fullPath: '/api/public/horoscope'
+      preLoaderRoute: typeof ApiPublicHoroscopeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/me': {
+      id: '/api/public/me'
+      path: '/api/public/me'
+      fullPath: '/api/public/me'
+      preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/readings': {
+      id: '/api/public/readings'
+      path: '/api/public/readings'
+      fullPath: '/api/public/readings'
+      preLoaderRoute: typeof ApiPublicReadingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/session-requests': {
+      id: '/api/public/session-requests'
+      path: '/api/public/session-requests'
+      fullPath: '/api/public/session-requests'
+      preLoaderRoute: typeof ApiPublicSessionRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/me/confirm': {
+      id: '/api/public/me/confirm'
+      path: '/confirm'
+      fullPath: '/api/public/me/confirm'
+      preLoaderRoute: typeof ApiPublicMeConfirmRouteImport
+      parentRoute: typeof ApiPublicMeRoute
+    }
+    '/api/public/readings/$id': {
+      id: '/api/public/readings/$id'
+      path: '/$id'
+      fullPath: '/api/public/readings/$id'
+      preLoaderRoute: typeof ApiPublicReadingsIdRouteImport
+      parentRoute: typeof ApiPublicReadingsRoute
+    }
   }
 }
 
+interface ApiPublicMeRouteChildren {
+  ApiPublicMeConfirmRoute: typeof ApiPublicMeConfirmRoute
+}
+
+const ApiPublicMeRouteChildren: ApiPublicMeRouteChildren = {
+  ApiPublicMeConfirmRoute: ApiPublicMeConfirmRoute,
+}
+
+const ApiPublicMeRouteWithChildren = ApiPublicMeRoute._addFileChildren(
+  ApiPublicMeRouteChildren,
+)
+
+interface ApiPublicReadingsRouteChildren {
+  ApiPublicReadingsIdRoute: typeof ApiPublicReadingsIdRoute
+}
+
+const ApiPublicReadingsRouteChildren: ApiPublicReadingsRouteChildren = {
+  ApiPublicReadingsIdRoute: ApiPublicReadingsIdRoute,
+}
+
+const ApiPublicReadingsRouteWithChildren =
+  ApiPublicReadingsRoute._addFileChildren(ApiPublicReadingsRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiPublicHoroscopeRoute: ApiPublicHoroscopeRoute,
+  ApiPublicMeRoute: ApiPublicMeRouteWithChildren,
+  ApiPublicReadingsRoute: ApiPublicReadingsRouteWithChildren,
+  ApiPublicSessionRequestsRoute: ApiPublicSessionRequestsRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

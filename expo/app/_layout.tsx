@@ -17,8 +17,10 @@ import { platformStackOptions } from "../components/native/stackOptions";
 import { OSBridge } from "../components/os/OSBridge";
 import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
-import { navigationThemes, useAppColorScheme } from "../lib/theme";
+import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
+import { LovableApiGate } from "../components/lovable-api-gate";
+import { Marcellus_400Regular, useFonts } from "@expo-google-fonts/marcellus";
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
@@ -57,6 +59,8 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
+  const colors = useThemeColors();
+  const [fontsLoaded] = useFonts({ Marcellus_400Regular });
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
@@ -71,7 +75,7 @@ export default function RootLayout() {
   }, [scheme]);
 
   // A few milliseconds on Android and web, while storage answers which screens have had their entrance.
-  if (!entranceReady) return null;
+  if (!entranceReady || !fontsLoaded) return null;
 
   return (
     // Native gesture components need this root, and Expo Router does not provide it.
@@ -86,12 +90,30 @@ export default function RootLayout() {
                 <OSBridge />
                 <StatusBar style="auto" />
                 <ExpandHost>
-                  <Stack
-                    screenOptions={{
-                      headerShown: false,
-                      ...platformStackOptions,
-                    }}
-                  />
+                  <LovableApiGate>
+                    <Stack
+                      screenOptions={{
+                        headerShown: true,
+                        headerShadowVisible: false,
+                        headerBackTitle: "Geri",
+                        headerTintColor: colors.primary,
+                        headerTitleStyle: { fontFamily: "Marcellus_400Regular", color: colors.foreground },
+                        headerStyle: Platform.OS === "web" ? { backgroundColor: colors.background } : undefined,
+                        contentStyle: { backgroundColor: colors.background },
+                        ...platformStackOptions,
+                      }}
+                    >
+                      <Stack.Screen name="index" options={{ title: "" }} />
+                      <Stack.Screen name="giris" options={{ headerShown: false }} />
+                      <Stack.Screen name="fal/[kind]" options={{ title: "" }} />
+                      <Stack.Screen name="gecmis" options={{ title: "Geçmiş yorumlarım" }} />
+                      <Stack.Screen name="yorum/[id]" options={{ title: "" }} />
+                      <Stack.Screen name="profil" options={{ title: "Profilim" }} />
+                      <Stack.Screen name="pro" options={{ title: "PRO üyelik" }} />
+                      <Stack.Screen name="seans" options={{ title: "Canlı seans" }} />
+                      <Stack.Screen name="gizlilik" options={{ title: "Gizlilik politikası" }} />
+                    </Stack>
+                  </LovableApiGate>
                 </ExpandHost>
                 <ToastHost />
               </ThemeProvider>

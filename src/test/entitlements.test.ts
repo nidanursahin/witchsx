@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+
+import { accessFor, PLAN_PRICES } from "@/lib/entitlements";
+
+const none = { fal: false, harita: false };
+const fal = { fal: true, harita: false };
+const harita = { fal: false, harita: true };
+
+describe("ücretsiz ve PRO kuralları", () => {
+  it("tarot ve katinada tek soru ücretsiz, sonrası Fal PRO", () => {
+    for (const kind of ["tarot", "katina"] as const) {
+      expect(accessFor(kind, none, 0)).toMatchObject({ allowed: true, tier: "free", freeLeft: 1 });
+      expect(accessFor(kind, none, 1)).toMatchObject({ allowed: false, plan: "fal" });
+      expect(accessFor(kind, fal, 12)).toMatchObject({ allowed: true, tier: "pro" });
+    }
+  });
+
+  it("ilk 5 rüya yorumu ücretsiz, 5'ten sonrası Fal PRO", () => {
+    expect(accessFor("ruya", none, 4)).toMatchObject({ allowed: true, freeLeft: 1 });
+    expect(accessFor("ruya", none, 5)).toMatchObject({ allowed: false, plan: "fal" });
+    expect(accessFor("ruya", fal, 5).allowed).toBe(true);
+  });
+
+  it("dert danışma yalnızca PRO üyelere açık", () => {
+    expect(accessFor("dert", none, 0).allowed).toBe(false);
+    expect(accessFor("dert", fal, 0).allowed).toBe(true);
+    expect(accessFor("dert", harita, 0).allowed).toBe(true);
+  });
+
+  it("kahve ve iskambil Fal PRO ister", () => {
+    expect(accessFor("kahve", none, 0).allowed).toBe(false);
+    expect(accessFor("iskambil", harita, 0).allowed).toBe(false);
+    expect(accessFor("kahve", fal, 0).allowed).toBe(true);
+  });
+
+  it("doğum haritası ücretsiz, diğer haritalar Harita PRO ister", () => {
+    expect(accessFor("dogum_haritasi", none, 0).allowed).toBe(true);
+    for (const kind of ["kader_matrisi", "sinastri", "ay_takvimi", "burc_yorumu", "solar_arc", "solar_return", "lunar_return", "gezegen_saatleri", "transit"] as const) {
+      expect(accessFor(kind, none, 0)).toMatchObject({ allowed: false, plan: "harita" });
+      expect(accessFor(kind, fal, 0).allowed).toBe(false);
+      expect(accessFor(kind, harita, 0).allowed).toBe(true);
+    }
+  });
+
+  it("aylık fiyatlar: Fal PRO 350 TL, Harita PRO 1500 TL", () => {
+    expect(PLAN_PRICES).toEqual({ fal: 350, harita: 1500 });
+  });
+});

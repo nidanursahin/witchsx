@@ -40,7 +40,7 @@ export function NotificationPrimer({ when, symbol, title, body, onAnswer }: Noti
             {body}
           </Text>
           <Button onPress={primer.onContinue} modifiers={[buttonStyle("borderedProminent"), controlSize("large"), tint(c.primary)]}>
-            <Text modifiers={[font({ textStyle: "headline" }), frame({ maxWidth: 10_000 })]}>Continue</Text>
+            <Text modifiers={[font({ textStyle: "headline" }), frame({ maxWidth: 10_000 })]}>Devam</Text>
           </Button>
         </VStack>
       </BottomSheet>
