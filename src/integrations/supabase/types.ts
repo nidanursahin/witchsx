@@ -85,6 +85,62 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_settings: {
+        Row: {
+          account_holder: string
+          active: boolean
+          iban: string
+          id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_holder: string
+          active?: boolean
+          iban: string
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          account_holder?: string
+          active?: boolean
+          iban?: string
+          id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      payment_requests: {
+        Row: {
+          created_at: string
+          id: string
+          plan: string
+          receipt_path: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          plan: string
+          receipt_path: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan?: string
+          receipt_path?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       readings: {
         Row: {
           content: string

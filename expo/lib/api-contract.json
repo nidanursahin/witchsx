@@ -24,6 +24,53 @@
       }
     },
     {
+      "name": "createPaymentRequest",
+      "method": "POST",
+      "path": "/api/public/payments",
+      "file": "src/routes/api/public/payments.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "fal",
+              "harita"
+            ]
+          },
+          "receiptPath": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 300
+          }
+        },
+        "required": [
+          "plan",
+          "receiptPath"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "const": "bekliyor"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "createReading",
       "method": "POST",
       "path": "/api/public/readings",
@@ -452,6 +499,48 @@
       }
     },
     {
+      "name": "getPaymentDetails",
+      "method": "GET",
+      "path": "/api/public/payments",
+      "file": "src/routes/api/public/payments.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accountHolder": {
+            "type": "string"
+          },
+          "iban": {
+            "type": "string"
+          },
+          "prices": {
+            "type": "object",
+            "properties": {
+              "fal": {
+                "type": "number"
+              },
+              "harita": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "fal",
+              "harita"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "accountHolder",
+          "iban",
+          "prices"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "getReading",
       "method": "GET",
       "path": "/api/public/readings/$id",
@@ -701,7 +790,8 @@
     "src/lib/witch.server.ts": "sha256:19b45d114fe7bf3df8d09baeeb558a4535d2f3b2b99d2d21ca5ed7416e1545b2",
     "src/routes/api/public/horoscope.ts": "sha256:8de4527ab7f12a7ca336d43955ff475e32bf125a6b1d249804110e427d9e5c50",
     "src/routes/api/public/me.confirm.ts": "sha256:dc81e87d471f9a4f70c0e1252fe3b9a29425ab02d748787cf0269e03951de2d3",
-    "src/routes/api/public/me.ts": "sha256:649aba96523a952f3fd8d3c846889b23687a499336e0fffb53194bb554a9c2b0",
+    "src/routes/api/public/me.ts": "sha256:2a3a31df40cd187ece6a8bedd58a99894ccb62435ec2e466e83facf963d65bf7",
+    "src/routes/api/public/payments.ts": "sha256:fc7fdbbf89d2aeaff102a9584845153acba328f9e5489f9b6d77037cdf7f1fe3",
     "src/routes/api/public/readings.$id.ts": "sha256:bc9a8fcca4b91bfd8275677ea6c94e9610a8a3375026d695eaa35d8d3a1ce630",
     "src/routes/api/public/readings.ts": "sha256:d3c443d61d240418c0bdc07ea72dacc898cf6fd6459ebe294b2e83face5dde91",
     "src/routes/api/public/session-requests.ts": "sha256:66ee6eb60187d066d0aab4d3777d0c2054e4398564bb4b5b126a982dbe3133d6",

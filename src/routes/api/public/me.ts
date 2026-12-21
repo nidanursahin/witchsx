@@ -112,7 +112,13 @@ export const Route = createFileRoute("/api/public/me")({
         output: z.object({ ok: z.boolean() }),
         handler: async ({ userId }) => {
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          for (const table of ["readings", "session_requests", "subscriptions"] as const) {
+          const receipts = await supabaseAdmin.storage.from("payment-receipts").list(userId);
+          if (!receipts.error && receipts.data.length > 0) {
+            await supabaseAdmin.storage
+              .from("payment-receipts")
+              .remove(receipts.data.map((item) => `${userId}/${item.name}`));
+          }
+          for (const table of ["readings", "session_requests", "subscriptions", "payment_requests"] as const) {
             const { error } = await supabaseAdmin.from(table).delete().eq("user_id", userId);
             if (error) throw error;
           }

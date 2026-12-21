@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiPublicHoroscopeRouteImport } from './routes/api/public/horoscope'
 import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicPaymentsRouteImport } from './routes/api/public/payments'
 import { Route as ApiPublicReadingsRouteImport } from './routes/api/public/readings'
 import { Route as ApiPublicSessionRequestsRouteImport } from './routes/api/public/session-requests'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
@@ -31,6 +32,11 @@ const ApiPublicHoroscopeRoute = ApiPublicHoroscopeRouteImport.update({
 const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
   id: '/api/public/me',
   path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPaymentsRoute = ApiPublicPaymentsRouteImport.update({
+  id: '/api/public/payments',
+  path: '/api/public/payments',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicReadingsRoute = ApiPublicReadingsRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/public/horoscope': typeof ApiPublicHoroscopeRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/payments': typeof ApiPublicPaymentsRoute
   '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
   '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/public/horoscope': typeof ApiPublicHoroscopeRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/payments': typeof ApiPublicPaymentsRoute
   '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
   '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/api/public/horoscope': typeof ApiPublicHoroscopeRoute
   '/api/public/me': typeof ApiPublicMeRouteWithChildren
+  '/api/public/payments': typeof ApiPublicPaymentsRoute
   '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
   '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/horoscope'
     | '/api/public/me'
+    | '/api/public/payments'
     | '/api/public/readings'
     | '/api/public/session-requests'
     | '/api/public/version'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/horoscope'
     | '/api/public/me'
+    | '/api/public/payments'
     | '/api/public/readings'
     | '/api/public/session-requests'
     | '/api/public/version'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/'
     | '/api/public/horoscope'
     | '/api/public/me'
+    | '/api/public/payments'
     | '/api/public/readings'
     | '/api/public/session-requests'
     | '/api/public/version'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiPublicHoroscopeRoute: typeof ApiPublicHoroscopeRoute
   ApiPublicMeRoute: typeof ApiPublicMeRouteWithChildren
+  ApiPublicPaymentsRoute: typeof ApiPublicPaymentsRoute
   ApiPublicReadingsRoute: typeof ApiPublicReadingsRouteWithChildren
   ApiPublicSessionRequestsRoute: typeof ApiPublicSessionRequestsRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
@@ -154,6 +167,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/me'
       fullPath: '/api/public/me'
       preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/payments': {
+      id: '/api/public/payments'
+      path: '/api/public/payments'
+      fullPath: '/api/public/payments'
+      preLoaderRoute: typeof ApiPublicPaymentsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/readings': {
@@ -221,6 +241,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPublicHoroscopeRoute: ApiPublicHoroscopeRoute,
   ApiPublicMeRoute: ApiPublicMeRouteWithChildren,
+  ApiPublicPaymentsRoute: ApiPublicPaymentsRoute,
   ApiPublicReadingsRoute: ApiPublicReadingsRouteWithChildren,
   ApiPublicSessionRequestsRoute: ApiPublicSessionRequestsRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
