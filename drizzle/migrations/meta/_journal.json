@@ -15,6 +15,20 @@
       "when": 1797887932782,
       "tag": "0001_lock_profile_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797899047077,
+      "tag": "0002_manual_payments_and_owner_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797899092723,
+      "tag": "0003_merge_owner_read_rules",
+      "breakpoints": true
     }
   ]
 }

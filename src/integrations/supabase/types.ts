@@ -14,6 +14,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_invites: {
+        Row: {
+          created_at: string
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
       daily_horoscopes: {
         Row: {
           advice: string
@@ -36,6 +52,62 @@ export type Database = {
           day?: string
           sign?: string
           summary?: string
+        }
+        Relationships: []
+      }
+      payment_requests: {
+        Row: {
+          created_at: string
+          id: string
+          plan: string
+          receipt_path: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          plan: string
+          receipt_path: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          plan?: string
+          receipt_path?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      payment_settings: {
+        Row: {
+          account_holder: string
+          active: boolean
+          iban: string
+          id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_holder: string
+          active?: boolean
+          iban: string
+          id?: number
+          updated_at?: string
+        }
+        Update: {
+          account_holder?: string
+          active?: boolean
+          iban?: string
+          id?: number
+          updated_at?: string
         }
         Relationships: []
       }
@@ -122,6 +194,7 @@ export type Database = {
           id: string
           kind: string
           note: string | null
+          owner_reply: string | null
           preferred_time: string | null
           status: string
           user_id: string
@@ -132,6 +205,7 @@ export type Database = {
           id?: string
           kind: string
           note?: string | null
+          owner_reply?: string | null
           preferred_time?: string | null
           status?: string
           user_id?: string
@@ -141,6 +215,7 @@ export type Database = {
           id?: string
           kind?: string
           note?: string | null
+          owner_reply?: string | null
           preferred_time?: string | null
           status?: string
           user_id?: string
@@ -169,15 +244,41 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "user"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -304,6 +405,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "user"],
+    },
   },
 } as const
