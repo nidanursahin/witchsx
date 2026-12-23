@@ -188,6 +188,12 @@ export type Database = {
         }
         Relationships: []
       }
+      reading_followups: {
+        Row: { answer: string | null; created_at: string; id: string; question: string; reading_id: string; user_id: string }
+        Insert: { answer?: string | null; created_at?: string; id?: string; question: string; reading_id: string; user_id: string }
+        Update: { answer?: string | null; created_at?: string; id?: string; question?: string; reading_id?: string; user_id?: string }
+        Relationships: []
+      }
       session_requests: {
         Row: {
           created_at: string
@@ -268,6 +274,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_reading_followup: { Args: { p_question: string; p_reading_id: string }; Returns: Json }
       claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
