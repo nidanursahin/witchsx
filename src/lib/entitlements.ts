@@ -72,7 +72,7 @@ export function accessFor(kind: Kind, plans: Plans, used: number, proUsed = 0): 
   if (kind === "dert") {
     const pro = plans.fal || plans.harita;
     const left = Math.max(0, (PRO_LIMITS.dert ?? 1) - proUsed);
-    return { allowed: pro && left > 0, tier: pro ? "pro" : "free", freeLeft: pro ? left : null, plan: "fal" };
+    return { allowed: pro && left > 0, tier: pro ? "pro" : "free", freeLeft: pro ? left : null, plan: plans.fal ? "fal" : "harita" };
   }
   if (!isFal(kind)) {
     return { allowed: plans.harita, tier: plans.harita ? "pro" : "free", freeLeft: null, plan: "harita" };
