@@ -89,12 +89,18 @@ export const Route = createFileRoute("/api/public/readings/$id")({
               .select("id, question, answer, created_at")
               .single();
             if (saveError) throw saveError;
+            const { count: followupCount, error: countError } = await supabase
+              .from("reading_followups")
+              .select("id", { count: "exact", head: true })
+              .eq("reading_id", input.id)
+              .eq("user_id", userId);
+            if (countError) throw countError;
             return {
               id: saved.id,
               question: saved.question,
               answer: saved.answer ?? answer,
               createdAt: new Date(saved.created_at).toISOString(),
-              remaining: Math.max(0, 2 - (await supabase.from("reading_followups").select("id", { count: "exact", head: true }).eq("reading_id", input.id).eq("user_id", userId)).count!),
+              remaining: Math.max(0, 3 - (followupCount ?? 3)),
             };
           } catch (error) {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
