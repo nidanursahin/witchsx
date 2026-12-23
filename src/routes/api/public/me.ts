@@ -33,7 +33,7 @@ const Me = z.object({
     }),
   ),
   services: z.array(
-    z.object({ kind: z.string(), chart: z.boolean(), locked: z.boolean(), freeLeft: z.number().nullable(), planId: z.string(), planName: z.string() }),
+    z.object({ kind: z.string(), chart: z.boolean(), locked: z.boolean(), tier: z.enum(["free", "pro"]), freeLeft: z.number().nullable(), planId: z.string(), planName: z.string() }),
   ),
 });
 
@@ -91,6 +91,7 @@ export const Route = createFileRoute("/api/public/me")({
                 kind,
                 chart: (CHART_KINDS as readonly string[]).includes(kind),
                 locked: !access.allowed,
+                tier: access.tier,
                 freeLeft: access.freeLeft,
                 planId: access.plan,
                 planName: PLAN_NAMES[access.plan],
