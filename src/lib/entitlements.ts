@@ -27,8 +27,31 @@ export interface Plans {
 export const PLAN_PRICES: Record<PlanId, number> = { fal: 350, harita: 1500 };
 export const PLAN_NAMES: Record<PlanId, string> = { fal: "Fal PRO", harita: "Harita PRO" };
 
-// Readings a member gets without PRO, counted over the account's lifetime.
+// Free allowances are lifetime-based; PRO allowances reset on Istanbul calendar periods.
 export const FREE_LIMITS: Partial<Record<Kind, number>> = { tarot: 1, katina: 1, ruya: 5 };
+export const PRO_LIMITS: Partial<Record<Kind, number>> = {
+  tarot: 3,
+  katina: 3,
+  iskambil: 3,
+  kahve: 10,
+  ruya: 1,
+  dert: 1,
+};
+
+export function usagePeriodStart(kind: Kind, now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Istanbul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "0";
+  const year = Number(part("year"));
+  const month = Number(part("month"));
+  const day = kind === "ruya" || kind === "dert" ? Number(part("day")) : 1;
+  // Türkiye uses UTC+03:00 year-round.
+  return new Date(Date.UTC(year, month - 1, day) - 3 * 60 * 60 * 1000).toISOString();
+}
 
 export interface Access {
   allowed: boolean;
@@ -42,18 +65,24 @@ export interface Access {
 
 const isFal = (kind: Kind): boolean => (FAL_KINDS as readonly string[]).includes(kind);
 
-export function accessFor(kind: Kind, plans: Plans, used: number): Access {
+export function accessFor(kind: Kind, plans: Plans, used: number, proUsed = 0): Access {
   if (kind === "dogum_haritasi") {
     return { allowed: true, tier: plans.harita ? "pro" : "free", freeLeft: null, plan: "harita" };
   }
   if (kind === "dert") {
     const pro = plans.fal || plans.harita;
-    return { allowed: pro, tier: pro ? "pro" : "free", freeLeft: null, plan: "fal" };
+    const left = Math.max(0, (PRO_LIMITS.dert ?? 1) - proUsed);
+    return { allowed: pro && left > 0, tier: pro ? "pro" : "free", freeLeft: pro ? left : null, plan: "fal" };
   }
   if (!isFal(kind)) {
     return { allowed: plans.harita, tier: plans.harita ? "pro" : "free", freeLeft: null, plan: "harita" };
   }
-  if (plans.fal) return { allowed: true, tier: "pro", freeLeft: null, plan: "fal" };
+  if (plans.fal) {
+    const limit = PRO_LIMITS[kind];
+    if (limit === undefined) return { allowed: true, tier: "pro", freeLeft: null, plan: "fal" };
+    const left = Math.max(0, limit - proUsed);
+    return { allowed: left > 0, tier: "pro", freeLeft: left, plan: "fal" };
+  }
   const limit = FREE_LIMITS[kind];
   if (limit === undefined) return { allowed: false, tier: "free", freeLeft: null, plan: "fal" };
   const left = Math.max(0, limit - used);
