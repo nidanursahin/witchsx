@@ -15,6 +15,16 @@ describe("gökyüzü hesapları", () => {
     expect(zonedToUtc(1990, 7, 15, 12, 0, "Europe/Istanbul").toISOString()).toBe("1990-07-15T09:00:00.000Z");
   });
 
+  it("farklı saat dilimlerinde yaz ve kış saatini doğru uygular", () => {
+    expect(zonedToUtc(1990, 1, 15, 12, 0, "Europe/Istanbul").toISOString()).toBe("1990-01-15T10:00:00.000Z");
+    expect(zonedToUtc(2024, 7, 15, 12, 0, "America/New_York").toISOString()).toBe("2024-07-15T16:00:00.000Z");
+    expect(zonedToUtc(2024, 1, 15, 12, 0, "America/New_York").toISOString()).toBe("2024-01-15T17:00:00.000Z");
+  });
+
+  it("geçersiz saat diliminde İstanbul yedeğini kullanır", () => {
+    expect(zonedToUtc(2024, 7, 15, 12, 0, "Invalid/Timezone").toISOString()).toBe("2024-07-15T09:00:00.000Z");
+  });
+
   it("Güneş 1 Ocak 2000'de Oğlak'ta", () => {
     const sun = positionsAt(new Date("2000-01-01T12:00:00Z"))[0];
     expect(sun && formatPosition(sun)).toContain("Oğlak");
