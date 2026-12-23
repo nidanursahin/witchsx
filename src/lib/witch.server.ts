@@ -122,7 +122,9 @@ async function geminiGenerate(
   }
 
   const generationConfig: Record<string, unknown> = {
-    maxOutputTokens: 4096,
+    // Keep reasoning overhead low and leave enough room for the visible reading.
+    thinkingConfig: { thinkingLevel: "LOW" },
+    maxOutputTokens: 8192,
   };
   if (options.schema) {
     generationConfig.responseMimeType = "application/json";
