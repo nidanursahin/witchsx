@@ -65,13 +65,17 @@ export const Route = createFileRoute("/api/public/readings/$id")({
             throw apiError(403, "Ek sorular için aktif PRO üyeliğiniz olmalı.");
           }
 
-          const { data: reservation, error: reservationError } = await supabase.rpc("create_reading_followup", {
-            p_reading_id: input.id,
-            p_question: input.question,
-          });
-          if (reservationError) throw reservationError;
-          const reserved = reservation as { id: string | null; used: number; remaining: number };
-          if (!reserved.id) throw apiError(403, "Bu yorum için 3 ek soru hakkınızı kullandınız.");
+          const { data: reserved, error: reservationError } = await supabase
+            .from("reading_followups")
+            .insert({ reading_id: input.id, user_id: userId, question: input.question })
+            .select("id")
+            .single();
+          if (reservationError) {
+            if (reservationError.message.includes("FOLLOWUP_LIMIT_REACHED")) {
+              throw apiError(403, "Bu yorum için 3 ek soru hakkınızı kullandınız.");
+            }
+            throw reservationError;
+          }
 
           try {
             const profile = await loadProfile(supabase, userId);
@@ -90,7 +94,7 @@ export const Route = createFileRoute("/api/public/readings/$id")({
               question: saved.question,
               answer: saved.answer ?? answer,
               createdAt: new Date(saved.created_at).toISOString(),
-              remaining: reserved.remaining,
+              remaining: Math.max(0, 2 - (await supabase.from("reading_followups").select("id", { count: "exact", head: true }).eq("reading_id", input.id).eq("user_id", userId)).count!),
             };
           } catch (error) {
             const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
