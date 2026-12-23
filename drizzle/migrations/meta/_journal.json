@@ -43,6 +43,13 @@
       "when": 1798053480000,
       "tag": "0005_require_active_pro_followups",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798053600000,
+      "tag": "0006_enforce_followup_limit_with_trigger",
+      "breakpoints": true
     }
   ]
 }
