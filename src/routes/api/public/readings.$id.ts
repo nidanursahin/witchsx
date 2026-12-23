@@ -6,13 +6,6 @@ import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { Reading, toReading } from "@/lib/api-schemas/reading";
 import { generateReadingFollowup, loadProfile } from "@/lib/witch.server";
 
-const Followup = z.object({
-  id: z.uuid(),
-  question: z.string(),
-  answer: z.string().nullable(),
-  createdAt: z.iso.datetime({ offset: true }),
-});
-
 export const Route = createFileRoute("/api/public/readings/$id")({
   server: {
     handlers: apiHandlers(
