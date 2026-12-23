@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: witch-worker-main
+  group: witch-worker-main-v2
   cancel-in-progress: true
 
 permissions:
