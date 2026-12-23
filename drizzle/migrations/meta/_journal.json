@@ -29,6 +29,13 @@
       "when": 1797899092723,
       "tag": "0003_merge_owner_read_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798053435000,
+      "tag": "0004_reading_followups",
+      "breakpoints": true
     }
   ]
 }
