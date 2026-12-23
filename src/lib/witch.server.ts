@@ -48,8 +48,28 @@ export async function loadPlans(supabase: Db, userId: string): Promise<{ plans: 
   return { plans: { fal: until.fal !== null, harita: until.harita !== null }, until };
 }
 
-export async function countReadings(supabase: Db, userId: string, kind: string): Promise<number> {
-  const { count, error } = await supabase.from("readings").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("kind", kind);
+export async function countReadings(supabase: Db, userId: string, kind: string, tier?: "free" | "pro"): Promise<number> {
+  let query = supabase.from("readings").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("kind", kind);
+  if (tier) query = query.eq("tier", tier);
+  const { count, error } = await query;
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function countReadingsSince(
+  supabase: Db,
+  userId: string,
+  kind: string,
+  since: string,
+  tier: "free" | "pro",
+): Promise<number> {
+  const { count, error } = await supabase
+    .from("readings")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("kind", kind)
+    .eq("tier", tier)
+    .gte("created_at", since);
   if (error) throw error;
   return count ?? 0;
 }
