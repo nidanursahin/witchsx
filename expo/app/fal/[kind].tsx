@@ -191,11 +191,13 @@ export default function ReadingScreen() {
           <Glyph name="lock.fill" size={34} />
           <Heading>{`${meta.title} ${service?.planName ?? "PRO"} üyeliğine dahil`}</Heading>
           <Text className="text-muted-foreground">
-            {kind === "tarot" || kind === "katina"
-              ? "Ücretsiz tek soru hakkınızı kullandınız. Yeni sorular ve ayrıntılı yorumlar için PRO üyelik gerekir."
-              : kind === "ruya"
-                ? "Beş ücretsiz rüya yorumunuzu kullandınız. Sonraki yorumlar PRO üyelere açıktır."
-                : "Bu bölüm yalnızca PRO üyelere açıktır."}
+            {service?.tier === "pro" && service.freeLeft === 0
+              ? "Bu dönemki hakkınızı kullandınız. Hakkınız yenilendiğinde yeniden kullanabilirsiniz."
+              : kind === "tarot" || kind === "katina"
+                ? "Ücretsiz tek soru hakkınızı kullandınız. Yeni sorular ve ayrıntılı yorumlar için PRO üyelik gerekir."
+                : kind === "ruya"
+                  ? "Beş ücretsiz rüya yorumunuzu kullandınız. Sonraki yorumlar PRO üyelere açıktır."
+                  : "Bu bölüm yalnızca PRO üyelere açıktır."}
           </Text>
         </View>
         <Button className="min-h-[52px]" onPress={() => router.push("/pro")}>
@@ -211,7 +213,9 @@ export default function ReadingScreen() {
           <Text className="text-muted-foreground">{meta.line}</Text>
           {service.freeLeft !== null ? (
             <Text className="text-[13px] font-semibold text-primary">
-              {kind === "ruya" ? `${service.freeLeft} ücretsiz yorum hakkınız var` : "Ücretsiz tek soru hakkınız: kısa yorum alırsınız, ayrıntısı PRO'da"}
+              {service.tier === "pro"
+                ? `${service.freeLeft} ${kind === "ruya" || kind === "dert" ? "günlük" : "aylık"} hakkınız kaldı`
+                : kind === "ruya" ? `${service.freeLeft} ücretsiz yorum hakkınız var` : "Ücretsiz tek soru hakkınız: kısa yorum alırsınız, ayrıntısı PRO'da"}
             </Text>
           ) : null}
         </View>
