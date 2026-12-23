@@ -71,7 +71,7 @@ export const Route = createFileRoute("/api/public/session-requests")({
               });
               if (userResponse.ok) {
                 const user = (await userResponse.json()) as { email?: unknown };
-                if (typeof user.email === "string" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(user.email)) {
+                if (typeof user.email === "string" && /^\S+@\S+\.\S+$/.test(user.email)) {
                   requesterEmail = user.email;
                 }
               }
@@ -90,7 +90,7 @@ export const Route = createFileRoute("/api/public/session-requests")({
               `Tercih edilen zaman: ${data.preferred_time ?? "Belirtilmedi"}`,
               `Not: ${data.note ?? "Yok"}`,
               `Talep numarası: ${data.id}`,
-            ].join("\\\\n");
+            ].join("\n");
 
             try {
               const emailResponse = await fetch("https://api.resend.com/emails", {
