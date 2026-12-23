@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
-import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { Reading, toReading } from "@/lib/api-schemas/reading";
 import { generateReadingFollowup, loadProfile } from "@/lib/witch.server";
@@ -65,6 +64,7 @@ export const Route = createFileRoute("/api/public/readings/$id")({
           try {
             const profile = await loadProfile(supabase, userId);
             const answer = await generateReadingFollowup(profile, reading.kind, reading.question, reading.content, input.question);
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             const { data: saved, error: saveError } = await supabaseAdmin
               .from("reading_followups")
               .update({ answer })
@@ -81,6 +81,7 @@ export const Route = createFileRoute("/api/public/readings/$id")({
               remaining: reserved.remaining,
             };
           } catch (error) {
+            const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
             await supabaseAdmin.from("reading_followups").delete().eq("id", reserved.id).eq("user_id", userId);
             throw error;
           }
