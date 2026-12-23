@@ -25,7 +25,7 @@ jobs:
       - name: Configure EAS project
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli project:init --non-interactive
+        run: npx --yes eas-cli project:init --account iremakiskalioglu --non-interactive
 
       - name: Set mobile build environment
         env:
