@@ -17,11 +17,12 @@ import { NativeHost } from "./NativeHost";
 import type { DateFieldProps } from "./types";
 import { useMaterialIcon } from "./useMaterialIcon";
 
-// Material's date picker works in UTC days; `value` is a local date whose time of day is kept.
-const toUtcDay = (d: Date) => new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString();
-function fromUtcDay(day: Date, keep: Date) {
+// Keep birth dates as local calendar dates. Expo's Android picker returns a Date in the
+// device's local time zone; reading UTC fields here shifts dates back one day in Türkiye.
+const toPickerDate = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString();
+function fromPickerDate(day: Date, keep: Date) {
   const next = new Date(keep);
-  next.setFullYear(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
+  next.setFullYear(day.getFullYear(), day.getMonth(), day.getDate());
   return next;
 }
 
@@ -85,10 +86,10 @@ export function DateField({ label, value, onChange, mode = "date" }: DateFieldPr
           ) : null}
           {open && !time ? (
             <DatePickerDialog
-              initialDate={toUtcDay(value)}
+              initialDate={toPickerDate(value)}
               onDateSelected={(picked) => {
                 close();
-                onChange(fromUtcDay(picked, value));
+                onChange(fromPickerDate(picked, value));
               }}
               onDismissRequest={close}
             />
