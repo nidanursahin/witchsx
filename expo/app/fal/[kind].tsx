@@ -105,8 +105,14 @@ export default function ReadingScreen() {
       setResult(reading);
       void refreshMe();
     } catch (error) {
-      if (error instanceof ApiError && (error.status === 403 || error.status === 409)) await refreshMe();
-      else setProblem("Yorumunuz hazırlanamadı. Yazdıklarınız duruyor; tekrar deneyebilirsiniz.");
+      if (error instanceof ApiError && (error.status === 403 || error.status === 409)) {
+        await refreshMe();
+        setProblem(error.status === 409
+          ? "Doğum bilgilerinizi profilinizden tamamlayıp teyit edin; ardından haritanızı yeniden çıkarabilirsiniz."
+          : "Bu yorum için erişim hakkınız bulunmuyor. Üyelik ve kalan haklarınızı kontrol edin.");
+      } else {
+        setProblem("Yorumunuz hazırlanamadı. Yazdıklarınız duruyor; tekrar deneyebilirsiniz.");
+      }
     } finally {
       setWaiting(false);
     }
@@ -190,6 +196,7 @@ export default function ReadingScreen() {
         <View className="items-start gap-item">
           <Glyph name="lock.fill" size={34} />
           <Heading>{`${meta.title} ${service?.planName ?? "PRO"} üyeliğine dahil`}</Heading>
+          {problem ? <Text className="text-destructive">{problem}</Text> : null}
           <Text className="text-muted-foreground">
             {service?.tier === "pro" && service.freeLeft === 0
               ? "Bu dönemki hakkınızı kullandınız. Hakkınız yenilendiğinde yeniden kullanabilirsiniz."
