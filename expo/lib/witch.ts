@@ -52,13 +52,17 @@ export interface ServiceState {
   kind: string;
   locked: boolean;
   freeLeft: number | null;
+  tier: "free" | "pro";
   planName: string;
 }
 
 /** The few words under a reading's name: what is free, or which membership opens it. */
 export function statusOf(s: ServiceState): string {
   if (s.locked) return s.planName;
-  if (s.freeLeft !== null) return s.kind === "ruya" ? `${s.freeLeft} ücretsiz yorum` : "1 soru ücretsiz";
+  if (s.freeLeft !== null) {
+    if (s.tier === "pro") return `${s.freeLeft} ${s.kind === "ruya" || s.kind === "dert" ? "günlük" : "aylık"} hakkınız kaldı`;
+    return s.kind === "ruya" ? `${s.freeLeft} ücretsiz yorum` : "1 soru ücretsiz";
+  }
   return s.kind === "dogum_haritasi" ? "Ücretsiz" : "";
 }
 
