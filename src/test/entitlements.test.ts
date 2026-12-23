@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { accessFor, extendMembership, PLAN_PRICES } from "@/lib/entitlements";
+import { accessFor, extendMembership, PLAN_PRICES, PRO_LIMITS, usagePeriodStart } from "@/lib/entitlements";
 
 const none = { fal: false, harita: false };
 const fal = { fal: true, harita: false };
@@ -31,6 +31,26 @@ describe("ücretsiz ve PRO kuralları", () => {
     expect(accessFor("kahve", none, 0).allowed).toBe(false);
     expect(accessFor("iskambil", harita, 0).allowed).toBe(false);
     expect(accessFor("kahve", fal, 0).allowed).toBe(true);
+  });
+
+  it("Fal PRO aylık ve günlük kotaları uygular", () => {
+    expect(PRO_LIMITS).toEqual({ tarot: 3, katina: 3, iskambil: 3, kahve: 10, ruya: 1, dert: 1 });
+    for (const [kind, limit] of Object.entries(PRO_LIMITS) as [keyof typeof PRO_LIMITS, number][]) {
+      expect(accessFor(kind, fal, 0, limit - 1).allowed).toBe(true);
+      expect(accessFor(kind, fal, 0, limit).allowed).toBe(false);
+    }
+  });
+
+  it("Harita PRO'da dert danışma günde bir kez kullanılabilir", () => {
+    expect(accessFor("dert", harita, 0, 0).allowed).toBe(true);
+    expect(accessFor("dert", harita, 0, 1).allowed).toBe(false);
+  });
+
+  it("PRO kotaları Türkiye takvimine göre ay ve gün başında yenilenir", () => {
+    const now = new Date("2026-12-23T10:00:00.000Z");
+    expect(usagePeriodStart("tarot", now)).toBe("2026-11-30T21:00:00.000Z");
+    expect(usagePeriodStart("ruya", now)).toBe("2026-12-22T21:00:00.000Z");
+    expect(usagePeriodStart("dert", now)).toBe("2026-12-22T21:00:00.000Z");
   });
 
   it("doğum haritası ücretsiz, diğer haritalar Harita PRO ister", () => {
