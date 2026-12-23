@@ -99,7 +99,7 @@ async function geminiGenerate(
   text: string,
   options: { schema?: Record<string, unknown>; image?: string } = {},
 ): Promise<string> {
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env["GEMINI_API_KEY"];
   if (!apiKey) {
     console.error("Gemini API is not configured: GEMINI_API_KEY is missing.");
     throw apiError(503, "Yapay zekâ servisi henüz yapılandırılmadı.");
@@ -114,8 +114,11 @@ async function geminiGenerate(
     if (imageUrl.startsWith("data:")) {
       const match = imageUrl.match(/^data:([^;]+);base64,(.+)$/);
       if (!match) throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
-      mimeType = match[1];
-      data = match[2];
+      const encodedMimeType = match[1];
+      const encodedData = match[2];
+      if (!encodedMimeType || !encodedData) throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
+      mimeType = encodedMimeType;
+      data = encodedData;
     } else {
       let parsed: URL;
       try {
@@ -147,8 +150,8 @@ async function geminiGenerate(
     maxOutputTokens: 8192,
   };
   if (options.schema) {
-    generationConfig.responseMimeType = "application/json";
-    generationConfig.responseJsonSchema = options.schema;
+    generationConfig["responseMimeType"] = "application/json";
+    generationConfig["responseJsonSchema"] = options.schema;
   }
 
   let response: Response;
@@ -188,7 +191,7 @@ async function geminiGenerate(
 }
 
 async function ask(instructions: string, text: string, image?: string): Promise<string> {
-  return geminiGenerate(instructions, text, { image });
+  return geminiGenerate(instructions, text, image ? { image } : {});
 }
 
 async function askJson<T>(instructions: string, text: string, _name: string, schema: Record<string, unknown>): Promise<T> {
