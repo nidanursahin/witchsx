@@ -8,6 +8,13 @@ export const Reading = z.object({
   // True when this was a short free answer and the detailed reading needs PRO.
   short: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
+  followups: z.array(z.object({
+    id: z.uuid(),
+    question: z.string(),
+    answer: z.string().nullable(),
+    createdAt: z.iso.datetime({ offset: true }),
+  })).default([]),
+  followupsRemaining: z.number().int().min(0).max(3).default(3),
 });
 
 export const toReading = (row: { id: string; kind: string; question: string | null; content: string; tier: string; created_at: string }) => ({
