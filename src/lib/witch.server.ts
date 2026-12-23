@@ -355,6 +355,25 @@ const CHART_PROMPTS: Record<string, string> = {
   transit: "Transit harita yorumu: bugünkü gökyüzünün doğum haritasına yaptığı açıları yorumla; bu günlerin fırsatları ve dikkat edilecekler. 5-7 paragraf.",
 };
 
+export async function generateReadingFollowup(
+  profile: ProfileRow,
+  kind: string,
+  originalQuestion: string | null,
+  originalContent: string,
+  followupQuestion: string,
+): Promise<string> {
+  const instructions =
+    `${VOICE} Stai rispondendo a una domanda di approfondimento su una lettura già completata. Usa il contesto della lettura originale, rispondi solo alla nuova domanda in modo chiaro e concreto in 2-4 paragrafi. Non contraddire il contenuto originale senza spiegare la sfumatura. Non inventare fatti certi sul futuro.`;
+  const prompt = [
+    who(profile),
+    `Tipo di lettura: ${kind}`,
+    `Domanda originale: ${originalQuestion ?? "Belirtilmedi"}`,
+    `Lettura originale:\n${originalContent}`,
+    `Yeni ek soru: ${followupQuestion}`,
+  ].join("\n\n");
+  return ask(instructions, prompt);
+}
+
 export async function generateReading(kind: Kind, tier: "free" | "pro", profile: ProfileRow, input: ReadingInput): Promise<string> {
   const person = who(profile);
   const fal = FAL_PROMPTS[kind];
