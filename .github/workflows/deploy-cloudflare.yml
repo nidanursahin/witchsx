@@ -35,3 +35,14 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: ${{ github.workspace }}
           command: deploy --config .output/server/wrangler.json
+
+      - name: Verify public API endpoints
+        run: |
+          base_url="https://nidanursahin-witchsx.snidanur02.workers.dev"
+          curl --fail --silent --show-error "$base_url/api/public/version"
+          status="$(curl --silent --show-error --output /tmp/witch-me-response.json --write-out '%{http_code}' "$base_url/api/public/me")"
+          if [ "$status" != "401" ]; then
+            echo "Expected unauthenticated profile request to return 401; got $status."
+            cat /tmp/witch-me-response.json
+            exit 1
+          fi
