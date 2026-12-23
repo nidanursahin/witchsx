@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/v4";
 
 import { apiDelete, apiError, apiGet, apiHandlers, apiPut } from "@/lib/api-route";
-import { accessFor, CHART_KINDS, FREE_LIMITS, KINDS, PLAN_NAMES, PLAN_PRICES, type Kind } from "@/lib/entitlements";
-import { countReadings, isComplete, loadPlans, loadProfile, signOf } from "@/lib/witch.server";
+import { accessFor, CHART_KINDS, FREE_LIMITS, PRO_LIMITS, KINDS, PLAN_NAMES, PLAN_PRICES, usagePeriodStart, type Kind } from "@/lib/entitlements";
+import { countReadings, countReadingsSince, isComplete, loadPlans, loadProfile, signOf } from "@/lib/witch.server";
 
 const Me = z.object({
   profile: z.object({
@@ -54,8 +54,17 @@ export const Route = createFileRoute("/api/public/me")({
           if (waiting.error) throw waiting.error;
           const pending = new Set(waiting.data.map((row) => row.plan));
           const counted = Object.keys(FREE_LIMITS) as Kind[];
-          const counts = await Promise.all(counted.map((kind) => (plans.fal ? 0 : countReadings(supabase, userId, kind))));
-          const used = Object.fromEntries(counted.map((kind, i) => [kind, counts[i] ?? 0])) as Partial<Record<Kind, number>>;
+          const proCounted = Object.keys(PRO_LIMITS) as Kind[];
+          const [freeCounts, proCounts] = await Promise.all([
+            Promise.all(counted.map((kind) => (plans.fal ? 0 : countReadings(supabase, userId, kind, "free")))),
+            Promise.all(proCounted.map((kind) =>
+              (plans.fal || (kind === "dert" && plans.harita))
+                ? countReadingsSince(supabase, userId, kind, usagePeriodStart(kind), "pro")
+                : 0
+            )),
+          ]);
+          const used = Object.fromEntries(counted.map((kind, i) => [kind, freeCounts[i] ?? 0])) as Partial<Record<Kind, number>>;
+          const proUsed = Object.fromEntries(proCounted.map((kind, i) => [kind, proCounts[i] ?? 0])) as Partial<Record<Kind, number>>;
           return {
             profile: {
               firstName: profile.first_name,
@@ -77,7 +86,7 @@ export const Route = createFileRoute("/api/public/me")({
               pending: pending.has(id),
             })),
             services: KINDS.map((kind) => {
-              const access = accessFor(kind, plans, used[kind] ?? 0);
+              const access = accessFor(kind, plans, used[kind] ?? 0, proUsed[kind] ?? 0);
               return {
                 kind,
                 chart: (CHART_KINDS as readonly string[]).includes(kind),
