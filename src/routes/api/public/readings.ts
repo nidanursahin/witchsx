@@ -3,8 +3,8 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { Reading, toReading } from "@/lib/api-schemas/reading";
-import { accessFor, FREE_LIMITS, KINDS } from "@/lib/entitlements";
-import { countReadings, generateReading, loadPlans, loadProfile } from "@/lib/witch.server";
+import { accessFor, FREE_LIMITS, PRO_LIMITS, KINDS, usagePeriodStart } from "@/lib/entitlements";
+import { countReadings, countReadingsSince, generateReading, loadPlans, loadProfile } from "@/lib/witch.server";
 
 const NEEDS_CARDS = ["tarot", "katina", "iskambil"];
 const NEEDS_TEXT = ["tarot", "katina", "ruya", "dert"];
@@ -55,8 +55,14 @@ export const Route = createFileRoute("/api/public/readings")({
           const { kind } = input;
           const [profile, { plans }] = await Promise.all([loadProfile(supabase, userId), loadPlans(supabase, userId)]);
           if (!profile.details_confirmed_at) throw apiError(409, "Önce bilgilerinizi teyit edin.");
-          const used = FREE_LIMITS[kind] !== undefined && !plans.fal ? await countReadings(supabase, userId, kind) : 0;
-          const access = accessFor(kind, plans, used);
+          const isPro = plans.fal || (kind === "dert" && plans.harita);
+          const used = FREE_LIMITS[kind] !== undefined && !plans.fal
+            ? await countReadings(supabase, userId, kind, "free")
+            : 0;
+          const proUsed = isPro && PRO_LIMITS[kind] !== undefined
+            ? await countReadingsSince(supabase, userId, kind, usagePeriodStart(kind), "pro")
+            : 0;
+          const access = accessFor(kind, plans, used, proUsed);
           if (!access.allowed) throw apiError(403, "Bu yorum PRO üyelere açıktır.");
 
           if (NEEDS_CARDS.includes(kind) && !input.cards?.length) throw apiError(400, "Kart seçilmedi.");
