@@ -1,0 +1,72 @@
+name: Build WITCH Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: expo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configure EAS project
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx --yes eas-cli project:init --non-interactive
+
+      - name: Set mobile build environment
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY repository secrets are required." >&2
+            exit 1
+          fi
+          node <<'NODE'
+          const fs = require("node:fs");
+          const config = JSON.parse(fs.readFileSync("eas.json", "utf8"));
+          config.build.preview.env = {
+            ...config.build.preview.env,
+            EXPO_PUBLIC_LOVABLE_API_URL: "https://nidanursahin-witchsx.snidanur02.workers.dev",
+            EXPO_PUBLIC_SUPABASE_URL: process.env.SUPABASE_URL,
+            EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY
+          };
+          fs.writeFileSync("eas.json", JSON.stringify(config, null, 2) + "\n");
+          NODE
+
+      - name: Build APK
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx --yes eas-cli build --platform android --profile preview --non-interactive --wait
+
+      - name: Download APK as WITCH.apk
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          npx --yes eas-cli build:list --platform android --build-profile preview --status finished --limit 1 --json > build-list.json
+          BUILD_ID="$(node -e 'const x = require("./build-list.json"); const builds = Array.isArray(x) ? x : x.builds; if (!builds?.[0]?.id) process.exit(1); process.stdout.write(builds[0].id)')"
+          npx --yes eas-cli build:download --build-id "$BUILD_ID" --non-interactive
+          APK="$(find . -maxdepth 2 -type f -name '*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "EAS did not download an APK artifact." >&2
+            exit 1
+          fi
+          cp "$APK" WITCH.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WITCH-APK
+          path: expo/WITCH.apk
+          if-no-files-found: error
+          retention-days: 30
