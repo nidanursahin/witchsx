@@ -15,6 +15,7 @@ export const Reading = z.object({
     createdAt: z.iso.datetime({ offset: true }),
   })).default([]),
   followupsRemaining: z.number().int().min(0).max(3).default(3),
+  canFollowup: z.boolean().default(false),
 });
 
 export const toReading = (row: { id: string; kind: string; question: string | null; content: string; tier: string; created_at: string }) => ({
@@ -23,5 +24,6 @@ export const toReading = (row: { id: string; kind: string; question: string | nu
   question: row.question,
   content: row.content,
   short: row.tier === "free" && ["tarot", "katina"].includes(row.kind),
+  canFollowup: row.tier === "pro",
   createdAt: new Date(row.created_at).toISOString(),
 });
