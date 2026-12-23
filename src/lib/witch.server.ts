@@ -1,6 +1,6 @@
 // Server-only: member loading, AI calls and the text of every reading.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
+
 
 import type { Database } from "@/integrations/supabase/types";
 
@@ -72,61 +72,111 @@ const VOICE =
   "Korkutucu ya da kesin hüküm veren ifadelerden kaçın; sağlık, hukuk ve para konularında kesin tavsiye verme. " +
   "Yalnızca bu kişi için yorum yap; başka biri adına fal ya da harita isteği gelirse nazikçe yalnızca kayıtlı kişi için bakabildiğini söyle.";
 
-async function ask(instructions: string, text: string, image?: string): Promise<string> {
-  try {
-    const stream = await streamResponse({
-      model: "openai/gpt-6-astra",
-      instructions,
-      reasoning: { effort: "low" },
-      input: [
-        {
-          role: "user",
-          content: image
-            ? [
-                { type: "input_text", text },
-                { type: "input_image", image_url: image, detail: "auto" },
-              ]
-            : text,
-        },
-      ],
-    });
-    let out = "";
-    for await (const event of stream) {
-      if (event.type === "response.output_text.delta") out += event.delta;
-    }
-    out = out.trim();
-    if (!out) throw apiError(502, "Yorum hazırlanamadı.");
-    return out;
-  } catch (error) {
-    if (error instanceof GatewayError) {
-      console.error(`AI gateway error [${error.code}] ${error.httpStatus ?? ""}: ${error.message}`);
-      throw apiError(502, "Yorum şu anda hazırlanamadı.");
-    }
-    throw error;
+type GeminiPart = { text?: string; inlineData?: { mimeType: string; data: string } };
+
+async function geminiGenerate(
+  instructions: string,
+  text: string,
+  options: { schema?: Record<string, unknown>; image?: string } = {},
+): Promise<string> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("Gemini API is not configured: GEMINI_API_KEY is missing.");
+    throw apiError(503, "Yapay zekâ servisi henüz yapılandırılmadı.");
   }
+
+  const parts: GeminiPart[] = [{ text }];
+  if (options.image) {
+    let imageUrl = options.image;
+    let mimeType = "image/jpeg";
+    let data: string;
+
+    if (imageUrl.startsWith("data:")) {
+      const match = imageUrl.match(/^data:([^;]+);base64,(.+)$/);
+      if (!match) throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
+      mimeType = match[1];
+      data = match[2];
+    } else {
+      let parsed: URL;
+      try {
+        parsed = new URL(imageUrl);
+      } catch {
+        throw apiError(400, "Fotoğraf adresi geçersiz.");
+      }
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        throw apiError(400, "Fotoğraf adresi geçersiz.");
+      }
+      const imageResponse = await fetch(parsed.toString());
+      if (!imageResponse.ok) throw apiError(400, "Fotoğraf yüklenemedi.");
+      mimeType = imageResponse.headers.get("content-type")?.split(";")[0] ?? "image/jpeg";
+      if (!mimeType.startsWith("image/")) throw apiError(400, "Yüklenen dosya bir fotoğraf değil.");
+      const bytes = new Uint8Array(await imageResponse.arrayBuffer());
+      if (bytes.byteLength > 10 * 1024 * 1024) throw apiError(413, "Fotoğraf boyutu çok büyük.");
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      }
+      data = btoa(binary);
+    }
+    parts.push({ inlineData: { mimeType, data } });
+  }
+
+  const generationConfig: Record<string, unknown> = {
+    temperature: 0.8,
+    maxOutputTokens: 4096,
+  };
+  if (options.schema) {
+    generationConfig.responseMimeType = "application/json";
+    generationConfig.responseJsonSchema = options.schema;
+  }
+
+  let response: Response;
+  try {
+    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: instructions }] },
+        contents: [{ role: "user", parts }],
+        generationConfig,
+      }),
+    });
+  } catch (error) {
+    console.error("Gemini network error:", error instanceof Error ? error.message : String(error));
+    throw apiError(502, "Yapay zekâ servisine şu anda ulaşılamıyor.");
+  }
+
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 1200);
+    console.error(`Gemini API error [${response.status}]: ${detail}`);
+    throw apiError(502, "Yorum şu anda hazırlanamadı.");
+  }
+
+  const payload = (await response.json()) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+  };
+  const output = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
+  if (!output) {
+    console.error("Gemini returned no text:", payload.candidates?.[0]?.finishReason ?? "unknown finish reason");
+    throw apiError(502, "Yorum şu anda hazırlanamadı.");
+  }
+  return output;
 }
 
-async function askJson<T>(instructions: string, text: string, name: string, schema: Record<string, unknown>): Promise<T> {
+async function ask(instructions: string, text: string, image?: string): Promise<string> {
+  return geminiGenerate(instructions, text, { image });
+}
+
+async function askJson<T>(instructions: string, text: string, _name: string, schema: Record<string, unknown>): Promise<T> {
+  const output = await geminiGenerate(instructions, text, { schema });
   try {
-    const stream = await streamResponse({
-      model: "openai/gpt-6-astra",
-      instructions,
-      reasoning: { effort: "low" },
-      input: [{ role: "user", content: text }],
-      text: { format: { type: "json_schema", name, schema, strict: true } },
-    });
-    let out = "";
-    for await (const event of stream) {
-      if (event.type === "response.output_text.delta") out += event.delta;
-    }
-    return JSON.parse(out) as T;
-  } catch (error) {
-    if (error instanceof GatewayError) {
-      console.error(`AI gateway error [${error.code}] ${error.httpStatus ?? ""}: ${error.message}`);
-      throw apiError(502, "Yorum şu anda hazırlanamadı.");
-    }
-    if (error instanceof SyntaxError) throw apiError(502, "Yorum şu anda hazırlanamadı.");
-    throw error;
+    return JSON.parse(output) as T;
+  } catch {
+    console.error("Gemini returned invalid JSON.");
+    throw apiError(502, "Yorum şu anda hazırlanamadı.");
   }
 }
 
