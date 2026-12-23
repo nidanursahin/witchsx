@@ -21,6 +21,19 @@ import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/them
 import { ToastHost } from "../components/ui/Toast";
 import { LovableApiGate } from "../components/lovable-api-gate";
 import { Marcellus_400Regular, useFonts } from "@expo-google-fonts/marcellus";
+import { setTokenProvider } from "../lib/lovable-api";
+import { supabase } from "../integrations/supabase/client";
+
+// The backend API validates every signed-in request using its bearer token.
+// Resolve the current session for each call so refreshed tokens are always used.
+setTokenProvider(async () => {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) {
+    console.warn("[API] Could not read the current Supabase session.", error);
+    return null;
+  }
+  return data.session?.access_token ?? null;
+});
 
 // Only Quick view has a document; the phone's type check has no DOM types.
 declare const document: {
