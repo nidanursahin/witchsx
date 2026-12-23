@@ -245,6 +245,7 @@ export interface GetMeOutput {
     chart: boolean;
     locked: boolean;
     freeLeft: number | null;
+    tier: "free" | "pro";
     planId: string;
     planName: string;
   }[];
