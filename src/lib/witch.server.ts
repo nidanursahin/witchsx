@@ -363,7 +363,7 @@ export async function generateReadingFollowup(
   followupQuestion: string,
 ): Promise<string> {
   const instructions =
-    `${VOICE} Stai rispondendo a una domanda di approfondimento su una lettura già completata. Usa il contesto della lettura originale, rispondi solo alla nuova domanda in modo chiaro e concreto in 2-4 paragrafi. Non contraddire il contenuto originale senza spiegare la sfumatura. Non inventare fatti certi sul futuro.`;
+    `${VOICE} Tamamlanmış bir fal/yorum hakkındaki ek soruyu yanıtlıyorsun. Usa il contesto della lettura originale, rispondi solo alla nuova domanda in modo chiaro e concreto in 2-4 paragrafi. Non contraddire il contenuto originale senza spiegare la sfumatura. Non inventare fatti certi sul futuro.`;
   const prompt = [
     who(profile),
     `Tipo di lettura: ${kind}`,
