@@ -122,7 +122,6 @@ async function geminiGenerate(
   }
 
   const generationConfig: Record<string, unknown> = {
-    temperature: 0.8,
     maxOutputTokens: 4096,
   };
   if (options.schema) {
