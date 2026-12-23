@@ -57,6 +57,43 @@ export const Route = createFileRoute("/api/public/session-requests")({
             .select("id, kind, note, preferred_time, status, owner_reply, created_at")
             .single();
           if (error) throw error;
+
+          // Notify the app owner after the request is safely stored.
+          const resendApiKey = process.env["RESEND_API_KEY"];
+          if (resendApiKey) {
+            const message = [
+              "WITCH uygulamasına yeni bir özel seans talebi geldi.",
+              "",
+              `Konu: ${data.kind}`,
+              `Tercih edilen zaman: ${data.preferred_time ?? "Belirtilmedi"}`,
+              `Not: ${data.note ?? "Yok"}`,
+              `Talep numarası: ${data.id}`,
+            ].join("\\n");
+
+            try {
+              const emailResponse = await fetch("https://api.resend.com/emails", {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${resendApiKey}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  from: "WITCH <onboarding@resend.dev>",
+                  to: ["snidanur02@gmail.com"],
+                  subject: "WITCH - Yeni özel seans talebi",
+                  text: message,
+                }),
+              });
+              if (!emailResponse.ok) {
+                console.error("[session-requests] Resend notification failed:", emailResponse.status, await emailResponse.text());
+              }
+            } catch (emailError) {
+              console.error("[session-requests] Could not send Resend notification:", emailError);
+            }
+          } else {
+            console.error("[session-requests] RESEND_API_KEY is not configured.");
+          }
+
           return toRequest(data);
         },
       }),
