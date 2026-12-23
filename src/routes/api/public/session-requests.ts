@@ -50,13 +50,35 @@ export const Route = createFileRoute("/api/public/session-requests")({
           preferredTime: z.string().trim().min(1).max(120),
         }),
         output: SessionRequest,
-        handler: async ({ input, supabase }) => {
+        handler: async ({ input, supabase, request }) => {
           const { data, error } = await supabase
             .from("session_requests")
             .insert({ kind: input.topic, note: input.note ?? null, preferred_time: input.preferredTime })
             .select("id, kind, note, preferred_time, status, owner_reply, created_at")
             .single();
           if (error) throw error;
+
+          // Resolve the signed-in requester's email so the owner can reply directly
+          // from their email client instead of opening the app's management screen.
+          let requesterEmail: string | undefined;
+          const authHeader = request.headers.get("Authorization");
+          const supabaseUrl = process.env["SUPABASE_URL"];
+          const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+          if (authHeader && supabaseUrl && publishableKey) {
+            try {
+              const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+                headers: { apikey: publishableKey, Authorization: authHeader },
+              });
+              if (userResponse.ok) {
+                const user = (await userResponse.json()) as { email?: unknown };
+                if (typeof user.email === "string" && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(user.email)) {
+                  requesterEmail = user.email;
+                }
+              }
+            } catch (emailLookupError) {
+              console.error("[session-requests] Could not resolve requester email:", emailLookupError);
+            }
+          }
 
           // Notify the app owner after the request is safely stored.
           const resendApiKey = process.env["RESEND_API_KEY"];
@@ -68,7 +90,7 @@ export const Route = createFileRoute("/api/public/session-requests")({
               `Tercih edilen zaman: ${data.preferred_time ?? "Belirtilmedi"}`,
               `Not: ${data.note ?? "Yok"}`,
               `Talep numarası: ${data.id}`,
-            ].join("\\n");
+            ].join("\\\\n");
 
             try {
               const emailResponse = await fetch("https://api.resend.com/emails", {
@@ -80,6 +102,7 @@ export const Route = createFileRoute("/api/public/session-requests")({
                 body: JSON.stringify({
                   from: "WITCH <onboarding@resend.dev>",
                   to: ["snidanur02@gmail.com"],
+                  ...(requesterEmail ? { reply_to: requesterEmail } : {}),
                   subject: "WITCH - Yeni özel seans talebi",
                   text: message,
                 }),
