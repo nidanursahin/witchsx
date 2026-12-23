@@ -274,7 +274,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      create_reading_followup: { Args: { p_question: string; p_reading_id: string }; Returns: Json }
       claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
