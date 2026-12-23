@@ -38,6 +38,23 @@ jobs:
             exit 1
           fi
 
+      - name: Smoke test Gemini structured generation
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          response="$(curl --silent --show-error --fail-with-body \\
+            -H 'Content-Type: application/json' \\
+            -H "x-goog-api-key: $GEMINI_API_KEY" \\
+            -d '{"contents":[{"role":"user","parts":[{"text":"Return exactly the JSON object with ok set to true."}]}],"generationConfig":{"maxOutputTokens":512,"thinkingConfig":{"thinkingLevel":"LOW"},"responseMimeType":"application/json","responseJsonSchema":{"type":"object","properties":{"ok":{"type":"boolean"}},"required":["ok"],"additionalProperties":false}}}' \\
+            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent')"
+          generated="$(printf '%s' "$response" | jq -r '[.candidates[0].content.parts[]?.text // ""] | join("")')"
+          if ! printf '%s' "$generated" | jq -e '.ok == true' >/dev/null 2>&1; then
+            echo 'Gemini structured-generation smoke test failed. Provider response:'
+            printf '%s\\n' "$response"
+            exit 1
+          fi
+          echo 'Gemini structured-generation smoke test passed.'
+
       - name: Build
         run: bun run build
         env:
