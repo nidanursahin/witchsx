@@ -3,7 +3,10 @@ import { z } from "zod/v4";
 
 import { apiError, apiGet, apiHandlers, apiPost } from "@/lib/api-route";
 import { Reading, toReading } from "@/lib/api-schemas/reading";
-import { generateReadingFollowup, loadProfile } from "@/lib/witch.server";
+import { generateReadingFollowup, loadPlans, loadProfile } from "@/lib/witch.server";
+
+const hasActivePlanFor = (kind: string, plans: { fal: boolean; harita: boolean }) =>
+  kind === "dert" ? plans.fal || plans.harita : ["tarot", "kahve", "katina", "iskambil", "ruya"].includes(kind) ? plans.fal : plans.harita;
 
 export const Route = createFileRoute("/api/public/readings/$id")({
   server: {
@@ -35,7 +38,13 @@ export const Route = createFileRoute("/api/public/readings/$id")({
             answer: row.answer,
             createdAt: new Date(row.created_at).toISOString(),
           }));
-          return { ...toReading(data), followups, followupsRemaining: Math.max(0, 3 - followups.length) };
+          const { plans } = await loadPlans(supabase, userId);
+          return {
+            ...toReading(data),
+            followups,
+            followupsRemaining: Math.max(0, 3 - followups.length),
+            canFollowup: data.tier === "pro" && hasActivePlanFor(data.kind, plans),
+          };
         },
       }),
       apiPost({
@@ -51,7 +60,10 @@ export const Route = createFileRoute("/api/public/readings/$id")({
             .maybeSingle();
           if (readingError) throw readingError;
           if (!reading) throw apiError(404, "Yorum bulunamadı.");
-          if (reading.tier !== "pro") throw apiError(403, "Ek sorular PRO yorumlarda kullanılabilir.");
+          const { plans } = await loadPlans(supabase, userId);
+          if (reading.tier !== "pro" || !hasActivePlanFor(reading.kind, plans)) {
+            throw apiError(403, "Ek sorular için aktif PRO üyeliğiniz olmalı.");
+          }
 
           const { data: reservation, error: reservationError } = await supabase.rpc("create_reading_followup", {
             p_reading_id: input.id,
