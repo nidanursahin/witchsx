@@ -276,10 +276,29 @@ export interface GetReadingOutput {
   content: string;
   short: boolean;
   createdAt: string;
+  followups: { id: string; question: string; answer: string | null; createdAt: string }[];
+  followupsRemaining: number;
+  canFollowup: boolean;
 }
 export function getReading(input: GetReadingInput): Promise<GetReadingOutput> {
   const { id, ...rest } = input;
   return api.get<GetReadingOutput>(`/api/public/readings/${encodeURIComponent(String(id))}` + "?input=" + encodeURIComponent(JSON.stringify(rest)));
+}
+
+export interface AskReadingFollowupInput {
+  id: string;
+  question: string;
+}
+export interface AskReadingFollowupOutput {
+  id: string;
+  question: string;
+  answer: string;
+  createdAt: string;
+  remaining: number;
+}
+export function askReadingFollowup(input: AskReadingFollowupInput): Promise<AskReadingFollowupOutput> {
+  const { id, ...body } = input;
+  return api.post<AskReadingFollowupOutput>(`/api/public/readings/${encodeURIComponent(String(id))}`, body);
 }
 
 export interface ListReadingsOutput {
