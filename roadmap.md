@@ -6,5 +6,6 @@
 - [ ] Günlük burç yorumu + günlük bildirim
 - [ ] PRO üyelik ekranı (350 TL / 1500 TL)
 - [ ] Canlı seans talebi
-- [ ] Ödeme (iyzico / mağaza içi satın alma) — kullanıcının kararını ve hesap bilgilerini bekliyor
-- [ ] Sahibin canlı seans taleplerini göreceği yönetim ekranı
+- [ ] Ödeme: havale/EFT + dekont, yönetici onayıyla üyelik (mağaza kuralı kararı kullanıcıda)
+- [ ] Yönetim ekranı: ödeme onayı, seans yanıtı, havale hesabı (yönetici: snidanur02@gmail.com)
+- [ ] Akışların denenmesi ve yayın

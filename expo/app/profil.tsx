@@ -174,6 +174,12 @@ export default function Profile() {
           </View>
         </View>
 
+        {me.isAdmin ? (
+          <Group>
+            <Row symbol="gearshape" title="Yönetim" detail="Ödemeler, seans talepleri, havale hesabı" last onPress={() => router.push("/yonetim")} />
+          </Group>
+        ) : null}
+
         <Group>
           <Row symbol="clock" title="Geçmiş yorumlarım" onPress={() => router.push("/gecmis")} />
           <Row symbol="video" title="Canlı seans taleplerim" onPress={() => router.push("/seans")} />

@@ -148,6 +148,8 @@ export default function Pro() {
                 <Text className="text-[13px] text-muted-foreground">
                   {`${new Date(plan.activeUntil).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })} tarihine kadar geçerli`}
                 </Text>
+              ) : plan.pending ? (
+                <Text className="text-primary">Dekontunuz alındı. İncelenip onaylandığında üyeliğiniz etkinleşir.</Text>
               ) : (
                 <View className="gap-stack">
                   <Button variant="ghost" onPress={() => void chooseReceipt()}>
@@ -166,7 +168,7 @@ export default function Pro() {
           ))}
           <View className="gap-item">
             {paymentFailed ? (
-              <Text className="text-destructive">Ödeme bilgileri yüklenemedi. Lütfen tekrar deneyin.</Text>
+              <Text className="text-muted-foreground">Havale bilgileri şu anda gösterilemiyor. Lütfen daha sonra tekrar deneyin.</Text>
             ) : payment ? (
               <View className="gap-stack rounded-card bg-card p-inset">
                 <Heading>Havale/EFT bilgileri</Heading>

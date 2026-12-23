@@ -128,7 +128,7 @@ export default function Session() {
                 <Row
                   key={item.id}
                   title={item.topic}
-                  detail={item.preferredTime ?? undefined}
+                  detail={[item.preferredTime, item.ownerReply ? `Yanıt: ${item.ownerReply}` : null].filter(Boolean).join("\n") || undefined}
                   last={i === items.length - 1}
                   trailing={<Text className="text-[13px] text-muted-foreground">{STATUS[item.status] ?? "Diğer"}</Text>}
                 />

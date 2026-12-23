@@ -35,6 +35,90 @@ function _knownEnums(value: unknown, shape: EnumShape): unknown {
   return value;
 }
 
+export interface AdminAnswerSessionInput {
+  id: string;
+  status: "bekliyor" | "onaylandi" | "tamamlandi" | "iptal";
+  reply?: string;
+}
+export interface AdminAnswerSessionOutput {
+  id: string;
+  status: string;
+  ownerReply: string | null;
+}
+export function adminAnswerSession(input: AdminAnswerSessionInput): Promise<AdminAnswerSessionOutput> {
+  return api.post<AdminAnswerSessionOutput>(`/api/public/admin/sessions`, input);
+}
+
+export interface AdminDecidePaymentInput {
+  id: string;
+  approve: boolean;
+}
+export interface AdminDecidePaymentOutput {
+  id: string;
+  status: string;
+  activeUntil: string | null;
+}
+export function adminDecidePayment(input: AdminDecidePaymentInput): Promise<AdminDecidePaymentOutput> {
+  return api.post<AdminDecidePaymentOutput>(`/api/public/admin/payments`, input);
+}
+
+export interface AdminGetPaymentSettingsOutput {
+  settings: {
+    accountHolder: string;
+    iban: string;
+    active: boolean;
+  } | null;
+}
+export function adminGetPaymentSettings(): Promise<AdminGetPaymentSettingsOutput> {
+  return api.get<AdminGetPaymentSettingsOutput>(`/api/public/admin/payment-settings`);
+}
+
+export interface AdminListPaymentsOutput {
+  payments: {
+    id: string;
+    memberName: string;
+    planId: string;
+    planName: string;
+    priceTl: number;
+    status: string;
+    receiptUrl: string | null;
+    createdAt: string;
+  }[];
+}
+export function adminListPayments(): Promise<AdminListPaymentsOutput> {
+  return api.get<AdminListPaymentsOutput>(`/api/public/admin/payments`);
+}
+
+export interface AdminListSessionsOutput {
+  sessions: {
+    id: string;
+    memberName: string;
+    topic: string;
+    note: string | null;
+    preferredTime: string | null;
+    status: string;
+    ownerReply: string | null;
+    createdAt: string;
+  }[];
+}
+export function adminListSessions(): Promise<AdminListSessionsOutput> {
+  return api.get<AdminListSessionsOutput>(`/api/public/admin/sessions`);
+}
+
+export interface AdminSavePaymentSettingsInput {
+  accountHolder: string;
+  iban: string;
+  active: boolean;
+}
+export interface AdminSavePaymentSettingsOutput {
+  accountHolder: string;
+  iban: string;
+  active: boolean;
+}
+export function adminSavePaymentSettings(input: AdminSavePaymentSettingsInput): Promise<AdminSavePaymentSettingsOutput> {
+  return api.put<AdminSavePaymentSettingsOutput>(`/api/public/admin/payment-settings`, input);
+}
+
 export interface ConfirmDetailsOutput {
   ok: boolean;
 }
@@ -107,6 +191,7 @@ export interface CreateSessionRequestOutput {
   note: string | null;
   preferredTime: string | null;
   status: string;
+  ownerReply: string | null;
   createdAt: string;
 }
 export function createSessionRequest(input: CreateSessionRequestInput): Promise<CreateSessionRequestOutput> {
@@ -146,12 +231,14 @@ export interface GetMeOutput {
     confirmed: boolean;
   };
   sign: string | null;
+  isAdmin: boolean;
   plans: {
     id: string;
     name: string;
     priceTl: number;
     active: boolean;
     activeUntil: string | null;
+    pending: boolean;
   }[];
   services: {
     kind: string;
@@ -213,6 +300,7 @@ export interface ListSessionRequestsOutput {
     note: string | null;
     preferredTime: string | null;
     status: string;
+    ownerReply: string | null;
     createdAt: string;
   }[];
 }

@@ -15,8 +15,7 @@ export const Route = createFileRoute("/api/public/payments")({
           prices: z.object({ fal: z.number(), harita: z.number() }),
         }),
         handler: async ({ supabase }) => {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { data, error } = await supabaseAdmin
+          const { data, error } = await supabase
             .from("payment_settings")
             .select("account_holder, iban, active")
             .eq("id", 1)
@@ -61,7 +60,7 @@ export const Route = createFileRoute("/api/public/payments")({
             .select("id, status")
             .single();
           if (error) throw error;
-          return { id: data.id, status: "bekliyor" };
+          return { id: data.id, status: "bekliyor" as const };
         },
       }),
     ),

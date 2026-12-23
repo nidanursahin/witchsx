@@ -111,6 +111,7 @@ export default function RootLayout() {
                       <Stack.Screen name="profil" options={{ title: "Profilim" }} />
                       <Stack.Screen name="pro" options={{ title: "PRO üyelik" }} />
                       <Stack.Screen name="seans" options={{ title: "Canlı seans" }} />
+                      <Stack.Screen name="yonetim" options={{ title: "Yönetim" }} />
                       <Stack.Screen name="gizlilik" options={{ title: "Gizlilik politikası" }} />
                     </Stack>
                   </LovableApiGate>

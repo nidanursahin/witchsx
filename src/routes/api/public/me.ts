@@ -19,8 +19,18 @@ const Me = z.object({
     confirmed: z.boolean(),
   }),
   sign: z.string().nullable(),
+  // The owner's account: sees the management screen.
+  isAdmin: z.boolean(),
   plans: z.array(
-    z.object({ id: z.string(), name: z.string(), priceTl: z.number(), active: z.boolean(), activeUntil: z.iso.datetime({ offset: true }).nullable() }),
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      priceTl: z.number(),
+      active: z.boolean(),
+      activeUntil: z.iso.datetime({ offset: true }).nullable(),
+      // A bank transfer for this plan is waiting for the owner's approval.
+      pending: z.boolean(),
+    }),
   ),
   services: z.array(
     z.object({ kind: z.string(), chart: z.boolean(), locked: z.boolean(), freeLeft: z.number().nullable(), planId: z.string(), planName: z.string() }),
@@ -34,7 +44,15 @@ export const Route = createFileRoute("/api/public/me")({
         name: "getMe",
         output: Me,
         handler: async ({ supabase, userId }) => {
-          const [profile, { plans, until }] = await Promise.all([loadProfile(supabase, userId), loadPlans(supabase, userId)]);
+          const [profile, { plans, until }, admin, waiting] = await Promise.all([
+            loadProfile(supabase, userId),
+            loadPlans(supabase, userId),
+            supabase.rpc("claim_admin"),
+            supabase.from("payment_requests").select("plan").eq("user_id", userId).eq("status", "bekliyor"),
+          ]);
+          if (admin.error) throw admin.error;
+          if (waiting.error) throw waiting.error;
+          const pending = new Set(waiting.data.map((row) => row.plan));
           const counted = Object.keys(FREE_LIMITS) as Kind[];
           const counts = await Promise.all(counted.map((kind) => (plans.fal ? 0 : countReadings(supabase, userId, kind))));
           const used = Object.fromEntries(counted.map((kind, i) => [kind, counts[i] ?? 0])) as Partial<Record<Kind, number>>;
@@ -49,12 +67,14 @@ export const Route = createFileRoute("/api/public/me")({
               confirmed: profile.details_confirmed_at !== null,
             },
             sign: signOf(profile),
+            isAdmin: admin.data === true,
             plans: (["fal", "harita"] as const).map((id) => ({
               id,
               name: PLAN_NAMES[id],
               priceTl: PLAN_PRICES[id],
               active: plans[id],
               activeUntil: until[id] ? new Date(until[id]).toISOString() : null,
+              pending: pending.has(id),
             })),
             services: KINDS.map((kind) => {
               const access = accessFor(kind, plans, used[kind] ?? 0);

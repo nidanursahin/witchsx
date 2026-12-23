@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { accessFor, PLAN_PRICES } from "@/lib/entitlements";
+import { accessFor, extendMembership, PLAN_PRICES } from "@/lib/entitlements";
 
 const none = { fal: false, harita: false };
 const fal = { fal: true, harita: false };
@@ -44,5 +44,16 @@ describe("ücretsiz ve PRO kuralları", () => {
 
   it("aylık fiyatlar: Fal PRO 350 TL, Harita PRO 1500 TL", () => {
     expect(PLAN_PRICES).toEqual({ fal: 350, harita: 1500 });
+  });
+});
+
+describe("onaylanan ödeme üyeliği bir ay uzatır", () => {
+  const now = new Date("2026-12-23T10:00:00.000Z");
+  it("üyeliği olmayan ya da süresi dolmuş üye bugünden 30 gün alır", () => {
+    expect(extendMembership(null, now)).toBe("2027-01-22T10:00:00.000Z");
+    expect(extendMembership("2026-11-01T00:00:00.000Z", now)).toBe("2027-01-22T10:00:00.000Z");
+  });
+  it("süren üyeliğin üstüne 30 gün eklenir", () => {
+    expect(extendMembership("2027-01-10T00:00:00.000Z", now)).toBe("2027-02-09T00:00:00.000Z");
   });
 });

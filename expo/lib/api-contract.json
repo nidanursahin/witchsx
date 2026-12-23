@@ -3,6 +3,361 @@
   "unknownEnumValue": "__unknown__",
   "operations": [
     {
+      "name": "adminAnswerSession",
+      "method": "POST",
+      "path": "/api/public/admin/sessions",
+      "file": "src/routes/api/public/admin.sessions.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "bekliyor",
+              "onaylandi",
+              "tamamlandi",
+              "iptal"
+            ]
+          },
+          "reply": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "status": {
+            "type": "string"
+          },
+          "ownerReply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "ownerReply"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "adminDecidePayment",
+      "method": "POST",
+      "path": "/api/public/admin/payments",
+      "file": "src/routes/api/public/admin.payments.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "approve": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "approve"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "status": {
+            "type": "string"
+          },
+          "activeUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "activeUntil"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "adminGetPaymentSettings",
+      "method": "GET",
+      "path": "/api/public/admin/payment-settings",
+      "file": "src/routes/api/public/admin.payment-settings.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "settings": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "accountHolder": {
+                    "type": "string"
+                  },
+                  "iban": {
+                    "type": "string"
+                  },
+                  "active": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "accountHolder",
+                  "iban",
+                  "active"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "settings"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "adminListPayments",
+      "method": "GET",
+      "path": "/api/public/admin/payments",
+      "file": "src/routes/api/public/admin.payments.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "payments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "memberName": {
+                  "type": "string"
+                },
+                "planId": {
+                  "type": "string"
+                },
+                "planName": {
+                  "type": "string"
+                },
+                "priceTl": {
+                  "type": "number"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "receiptUrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "id",
+                "memberName",
+                "planId",
+                "planName",
+                "priceTl",
+                "status",
+                "receiptUrl",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "payments"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "adminListSessions",
+      "method": "GET",
+      "path": "/api/public/admin/sessions",
+      "file": "src/routes/api/public/admin.sessions.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "sessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "memberName": {
+                  "type": "string"
+                },
+                "topic": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "preferredTime": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "status": {
+                  "type": "string"
+                },
+                "ownerReply": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "id",
+                "memberName",
+                "topic",
+                "note",
+                "preferredTime",
+                "status",
+                "ownerReply",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "sessions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "adminSavePaymentSettings",
+      "method": "PUT",
+      "path": "/api/public/admin/payment-settings",
+      "file": "src/routes/api/public/admin.payment-settings.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accountHolder": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 120
+          },
+          "iban": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accountHolder",
+          "iban",
+          "active"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "accountHolder": {
+            "type": "string"
+          },
+          "iban": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accountHolder",
+          "iban",
+          "active"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "confirmDetails",
       "method": "POST",
       "path": "/api/public/me/confirm",
@@ -242,6 +597,12 @@
           "status": {
             "type": "string"
           },
+          "ownerReply": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
@@ -254,6 +615,7 @@
           "note",
           "preferredTime",
           "status",
+          "ownerReply",
           "createdAt"
         ],
         "additionalProperties": false
@@ -410,6 +772,9 @@
               "null"
             ]
           },
+          "isAdmin": {
+            "type": "boolean"
+          },
           "plans": {
             "type": "array",
             "items": {
@@ -438,6 +803,9 @@
                       "type": "null"
                     }
                   ]
+                },
+                "pending": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -445,7 +813,8 @@
                 "name",
                 "priceTl",
                 "active",
-                "activeUntil"
+                "activeUntil",
+                "pending"
               ],
               "additionalProperties": false
             }
@@ -492,6 +861,7 @@
         "required": [
           "profile",
           "sign",
+          "isAdmin",
           "plans",
           "services"
         ],
@@ -689,6 +1059,12 @@
                 "status": {
                   "type": "string"
                 },
+                "ownerReply": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "createdAt": {
                   "type": "string",
                   "format": "date-time",
@@ -701,6 +1077,7 @@
                 "note",
                 "preferredTime",
                 "status",
+                "ownerReply",
                 "createdAt"
               ],
               "additionalProperties": false
@@ -781,20 +1158,24 @@
   "sources": {
     "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
     "src/integrations/supabase/client.server.ts": "sha256:56ec7f9ac40ccdf96d8aba4f7fe33a586590ac63420b81e6cd5dc1e4777ee28e",
+    "src/lib/admin.server.ts": "sha256:d44eff34e9f227117664a8f95dd28761332d3d4dc4c8a46aa804c25cd92f631d",
     "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
     "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
     "src/lib/api-schemas/reading.ts": "sha256:cb3989e4fd2f2f10d490cfe8fc80f3f92da722dba4c024078f3f5e9c54954dbf",
     "src/lib/astro.ts": "sha256:c44f759900d73caf9fed387df9afc81185bebbdf98a15672fbbe31478a1786a8",
-    "src/lib/entitlements.ts": "sha256:a7f747ba8f463fe510297b2d339bd0b521e0e5ce93e76a0dc1e56c1ffc38f4ee",
+    "src/lib/entitlements.ts": "sha256:9fa6b1e69cfe412db6cc86b2063bf240a58251b6cbf8bbcf67a1e5bb23e19f50",
     "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
     "src/lib/witch.server.ts": "sha256:19b45d114fe7bf3df8d09baeeb558a4535d2f3b2b99d2d21ca5ed7416e1545b2",
+    "src/routes/api/public/admin.payment-settings.ts": "sha256:c6118c22eeb625c28401265dad14f00a067fa6690533813ef514a755697f1af6",
+    "src/routes/api/public/admin.payments.ts": "sha256:f3e8023c01d2c1ff5e0f258eda15a4a2333c3cca6f094dcb47fe0920c7fdbfb0",
+    "src/routes/api/public/admin.sessions.ts": "sha256:109373fe2d6955b0f291d20bd89faddf2539c0167dc78c4d45155d6c9fd29626",
     "src/routes/api/public/horoscope.ts": "sha256:8de4527ab7f12a7ca336d43955ff475e32bf125a6b1d249804110e427d9e5c50",
     "src/routes/api/public/me.confirm.ts": "sha256:dc81e87d471f9a4f70c0e1252fe3b9a29425ab02d748787cf0269e03951de2d3",
-    "src/routes/api/public/me.ts": "sha256:2a3a31df40cd187ece6a8bedd58a99894ccb62435ec2e466e83facf963d65bf7",
-    "src/routes/api/public/payments.ts": "sha256:fc7fdbbf89d2aeaff102a9584845153acba328f9e5489f9b6d77037cdf7f1fe3",
+    "src/routes/api/public/me.ts": "sha256:83b06545a09d7b8e37e49709069ec3fc7782b4ed28bdb7e2a66395fb76654ec4",
+    "src/routes/api/public/payments.ts": "sha256:58d485fd6d133846fdcebab58da6b85a7ffb8b70203116b1fdd5355802948d08",
     "src/routes/api/public/readings.$id.ts": "sha256:bc9a8fcca4b91bfd8275677ea6c94e9610a8a3375026d695eaa35d8d3a1ce630",
     "src/routes/api/public/readings.ts": "sha256:d3c443d61d240418c0bdc07ea72dacc898cf6fd6459ebe294b2e83face5dde91",
-    "src/routes/api/public/session-requests.ts": "sha256:66ee6eb60187d066d0aab4d3777d0c2054e4398564bb4b5b126a982dbe3133d6",
+    "src/routes/api/public/session-requests.ts": "sha256:ca32cf01652b850d80fad45b22a0d1d9bb65ae66959f528a996c79151b518416",
     "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b"
   }
 }

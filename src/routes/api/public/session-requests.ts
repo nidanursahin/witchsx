@@ -9,15 +9,18 @@ const SessionRequest = z.object({
   note: z.string().nullable(),
   preferredTime: z.string().nullable(),
   status: z.string(),
+  // What the owner wrote back: the agreed time, the fee, how to join.
+  ownerReply: z.string().nullable(),
   createdAt: z.iso.datetime({ offset: true }),
 });
 
-const toRequest = (row: { id: string; kind: string; note: string | null; preferred_time: string | null; status: string; created_at: string }) => ({
+const toRequest = (row: { id: string; kind: string; note: string | null; preferred_time: string | null; status: string; owner_reply: string | null; created_at: string }) => ({
   id: row.id,
   topic: row.kind,
   note: row.note,
   preferredTime: row.preferred_time,
   status: row.status,
+  ownerReply: row.owner_reply,
   createdAt: new Date(row.created_at).toISOString(),
 });
 
@@ -30,7 +33,7 @@ export const Route = createFileRoute("/api/public/session-requests")({
         handler: async ({ supabase, userId }) => {
           const { data, error } = await supabase
             .from("session_requests")
-            .select("id, kind, note, preferred_time, status, created_at")
+            .select("id, kind, note, preferred_time, status, owner_reply, created_at")
             .eq("user_id", userId)
             .order("created_at", { ascending: false })
             .order("id")
@@ -51,7 +54,7 @@ export const Route = createFileRoute("/api/public/session-requests")({
           const { data, error } = await supabase
             .from("session_requests")
             .insert({ kind: input.topic, note: input.note ?? null, preferred_time: input.preferredTime })
-            .select("id, kind, note, preferred_time, status, created_at")
+            .select("id, kind, note, preferred_time, status, owner_reply, created_at")
             .single();
           if (error) throw error;
           return toRequest(data);

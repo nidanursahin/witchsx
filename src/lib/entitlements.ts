@@ -59,3 +59,11 @@ export function accessFor(kind: Kind, plans: Plans, used: number): Access {
   const left = Math.max(0, limit - used);
   return { allowed: left > 0, tier: "free", freeLeft: left, plan: "fal" };
 }
+
+// An approved payment buys 30 days, added to whatever is left of the current membership.
+export const MEMBERSHIP_DAYS = 30;
+export function extendMembership(currentUntil: string | null, now: Date): string {
+  const current = currentUntil ? new Date(currentUntil).getTime() : 0;
+  const from = Math.max(now.getTime(), Number.isFinite(current) ? current : 0);
+  return new Date(from + MEMBERSHIP_DAYS * 24 * 60 * 60 * 1000).toISOString();
+}

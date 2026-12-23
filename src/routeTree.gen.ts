@@ -16,6 +16,9 @@ import { Route as ApiPublicPaymentsRouteImport } from './routes/api/public/payme
 import { Route as ApiPublicReadingsRouteImport } from './routes/api/public/readings'
 import { Route as ApiPublicSessionRequestsRouteImport } from './routes/api/public/session-requests'
 import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
+import { Route as ApiPublicAdminPaymentSettingsRouteImport } from './routes/api/public/admin.payment-settings'
+import { Route as ApiPublicAdminPaymentsRouteImport } from './routes/api/public/admin.payments'
+import { Route as ApiPublicAdminSessionsRouteImport } from './routes/api/public/admin.sessions'
 import { Route as ApiPublicMeConfirmRouteImport } from './routes/api/public/me.confirm'
 import { Route as ApiPublicReadingsIdRouteImport } from './routes/api/public/readings.$id'
 
@@ -55,6 +58,22 @@ const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
   path: '/api/public/version',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAdminPaymentSettingsRoute =
+  ApiPublicAdminPaymentSettingsRouteImport.update({
+    id: '/api/public/admin/payment-settings',
+    path: '/api/public/admin/payment-settings',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAdminPaymentsRoute = ApiPublicAdminPaymentsRouteImport.update({
+  id: '/api/public/admin/payments',
+  path: '/api/public/admin/payments',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAdminSessionsRoute = ApiPublicAdminSessionsRouteImport.update({
+  id: '/api/public/admin/sessions',
+  path: '/api/public/admin/sessions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicMeConfirmRoute = ApiPublicMeConfirmRouteImport.update({
   id: '/confirm',
   path: '/confirm',
@@ -74,6 +93,9 @@ export interface FileRoutesByFullPath {
   '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
   '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/admin/payment-settings': typeof ApiPublicAdminPaymentSettingsRoute
+  '/api/public/admin/payments': typeof ApiPublicAdminPaymentsRoute
+  '/api/public/admin/sessions': typeof ApiPublicAdminSessionsRoute
   '/api/public/me/confirm': typeof ApiPublicMeConfirmRoute
   '/api/public/readings/$id': typeof ApiPublicReadingsIdRoute
 }
@@ -85,6 +107,9 @@ export interface FileRoutesByTo {
   '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
   '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/admin/payment-settings': typeof ApiPublicAdminPaymentSettingsRoute
+  '/api/public/admin/payments': typeof ApiPublicAdminPaymentsRoute
+  '/api/public/admin/sessions': typeof ApiPublicAdminSessionsRoute
   '/api/public/me/confirm': typeof ApiPublicMeConfirmRoute
   '/api/public/readings/$id': typeof ApiPublicReadingsIdRoute
 }
@@ -97,6 +122,9 @@ export interface FileRoutesById {
   '/api/public/readings': typeof ApiPublicReadingsRouteWithChildren
   '/api/public/session-requests': typeof ApiPublicSessionRequestsRoute
   '/api/public/version': typeof ApiPublicVersionRoute
+  '/api/public/admin/payment-settings': typeof ApiPublicAdminPaymentSettingsRoute
+  '/api/public/admin/payments': typeof ApiPublicAdminPaymentsRoute
+  '/api/public/admin/sessions': typeof ApiPublicAdminSessionsRoute
   '/api/public/me/confirm': typeof ApiPublicMeConfirmRoute
   '/api/public/readings/$id': typeof ApiPublicReadingsIdRoute
 }
@@ -110,6 +138,9 @@ export interface FileRouteTypes {
     | '/api/public/readings'
     | '/api/public/session-requests'
     | '/api/public/version'
+    | '/api/public/admin/payment-settings'
+    | '/api/public/admin/payments'
+    | '/api/public/admin/sessions'
     | '/api/public/me/confirm'
     | '/api/public/readings/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -121,6 +152,9 @@ export interface FileRouteTypes {
     | '/api/public/readings'
     | '/api/public/session-requests'
     | '/api/public/version'
+    | '/api/public/admin/payment-settings'
+    | '/api/public/admin/payments'
+    | '/api/public/admin/sessions'
     | '/api/public/me/confirm'
     | '/api/public/readings/$id'
   id:
@@ -132,6 +166,9 @@ export interface FileRouteTypes {
     | '/api/public/readings'
     | '/api/public/session-requests'
     | '/api/public/version'
+    | '/api/public/admin/payment-settings'
+    | '/api/public/admin/payments'
+    | '/api/public/admin/sessions'
     | '/api/public/me/confirm'
     | '/api/public/readings/$id'
   fileRoutesById: FileRoutesById
@@ -144,6 +181,9 @@ export interface RootRouteChildren {
   ApiPublicReadingsRoute: typeof ApiPublicReadingsRouteWithChildren
   ApiPublicSessionRequestsRoute: typeof ApiPublicSessionRequestsRoute
   ApiPublicVersionRoute: typeof ApiPublicVersionRoute
+  ApiPublicAdminPaymentSettingsRoute: typeof ApiPublicAdminPaymentSettingsRoute
+  ApiPublicAdminPaymentsRoute: typeof ApiPublicAdminPaymentsRoute
+  ApiPublicAdminSessionsRoute: typeof ApiPublicAdminSessionsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -197,6 +237,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicVersionRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/admin/payment-settings': {
+      id: '/api/public/admin/payment-settings'
+      path: '/api/public/admin/payment-settings'
+      fullPath: '/api/public/admin/payment-settings'
+      preLoaderRoute: typeof ApiPublicAdminPaymentSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/admin/payments': {
+      id: '/api/public/admin/payments'
+      path: '/api/public/admin/payments'
+      fullPath: '/api/public/admin/payments'
+      preLoaderRoute: typeof ApiPublicAdminPaymentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/admin/sessions': {
+      id: '/api/public/admin/sessions'
+      path: '/api/public/admin/sessions'
+      fullPath: '/api/public/admin/sessions'
+      preLoaderRoute: typeof ApiPublicAdminSessionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/me/confirm': {
       id: '/api/public/me/confirm'
       path: '/confirm'
@@ -245,6 +306,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicReadingsRoute: ApiPublicReadingsRouteWithChildren,
   ApiPublicSessionRequestsRoute: ApiPublicSessionRequestsRoute,
   ApiPublicVersionRoute: ApiPublicVersionRoute,
+  ApiPublicAdminPaymentSettingsRoute: ApiPublicAdminPaymentSettingsRoute,
+  ApiPublicAdminPaymentsRoute: ApiPublicAdminPaymentsRoute,
+  ApiPublicAdminSessionsRoute: ApiPublicAdminSessionsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
