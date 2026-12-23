@@ -31,6 +31,7 @@ export default function Profile() {
   const [knowsTime, setKnowsTime] = useState(true);
   const [birthTime, setBirthTime] = useState(() => new Date(1995, 0, 15, 12, 0));
   const [filled, setFilled] = useState(false);
+  const [editingBirthDetails, setEditingBirthDetails] = useState(false);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [deleting, setDeleting] = useState<"idle" | "ask" | "busy">("idle");
@@ -78,7 +79,8 @@ export default function Profile() {
         birthTime: knowsTime ? toClock(birthTime) : null,
       });
       await refreshMe();
-      setNote({ text: "Bilgileriniz kaydedildi.", bad: false });
+      setEditingBirthDetails(false);
+      setNote({ text: "Bilgileriniz kaydedildi. Haritanız yeni doğum bilgileriyle hesaplanacak.", bad: false });
     } catch {
       setNote({ text: "Bilgileriniz kaydedilemedi. Tekrar deneyin.", bad: true });
     } finally {
@@ -124,7 +126,7 @@ export default function Profile() {
       >
         <View className="gap-item">
           <Heading>Kişisel bilgilerim</Heading>
-          {me.profile.confirmed ? (
+          {me.profile.confirmed && !editingBirthDetails ? (
             <>
               <Group>
                 <Row title="Ad soyad" trailing={<Text className="text-muted-foreground">{`${me.profile.firstName ?? ""} ${me.profile.lastName ?? ""}`.trim()}</Text>} />
@@ -133,7 +135,8 @@ export default function Profile() {
                 <Row title="Doğum saati" trailing={<Text className="text-muted-foreground">{me.profile.birthTime ?? "Bilinmiyor"}</Text>} />
                 <Row title="Burç" last trailing={<Text className="text-muted-foreground">{me.sign ?? ""}</Text>} />
               </Group>
-              <Text className="text-[13px] text-muted-foreground">Bilgileriniz teyit edildi. Fal ve haritalar yalnızca sizin için bakıldığından değiştirilemez.</Text>
+              <Text className="text-[13px] text-muted-foreground">Doğum tarihi veya saatiniz hatalıysa aşağıdan düzeltebilirsiniz. Değişiklikler yalnızca kendi profilinize uygulanır.</Text>
+              <Button variant="tinted" onPress={() => setEditingBirthDetails(true)}>Doğum bilgilerimi düzelt</Button>
             </>
           ) : (
             <View className="gap-inset">
@@ -146,6 +149,24 @@ export default function Profile() {
               <Button disabled={saving} onPress={save}>
                 {saving ? "Kaydediliyor…" : "Kaydet"}
               </Button>
+              {me.profile.confirmed && editingBirthDetails ? (
+                <Button variant="ghost" disabled={saving} onPress={() => {
+                  setFirstName(me.profile.firstName ?? "");
+                  setLastName(me.profile.lastName ?? "");
+                  setPlace(me.profile.birthPlace ?? "");
+                  if (me.profile.birthDate) {
+                    const [y = 1995, m = 1, d = 15] = me.profile.birthDate.split("-").map(Number);
+                    setBirthDate(new Date(y, m - 1, d));
+                  }
+                  setKnowsTime(me.profile.birthTime !== null);
+                  if (me.profile.birthTime) {
+                    const [hh = 12, mm = 0] = me.profile.birthTime.split(":").map(Number);
+                    setBirthTime(new Date(1995, 0, 15, hh, mm));
+                  }
+                  setEditingBirthDetails(false);
+                  setNote(null);
+                }}>Vazgeç</Button>
+              ) : null}
             </View>
           )}
           {note ? <Text className={note.bad ? "text-destructive" : "text-primary"}>{note.text}</Text> : null}
