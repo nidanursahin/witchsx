@@ -36,6 +36,13 @@
       "when": 1798053435000,
       "tag": "0004_reading_followups",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798053480000,
+      "tag": "0005_require_active_pro_followups",
+      "breakpoints": true
     }
   ]
 }
