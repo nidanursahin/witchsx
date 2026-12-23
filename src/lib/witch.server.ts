@@ -242,7 +242,11 @@ export async function dailyHoroscopes(supabase: Db, sign: string, days: string[]
         },
       },
     },
-  );
+  ).catch((error: unknown) => {
+    // A cached today's horoscope must remain visible even if tomorrow's generation fails.
+    console.error("Daily horoscope generation failed; keeping cached days:", error instanceof Error ? error.message : String(error));
+    return { days: [] };
+  });
   const rows = result.days.filter((d) => missing.includes(d.day) && d.summary && d.advice).map((d) => ({ sign, day: d.day, summary: d.summary, advice: d.advice }));
   if (rows.length > 0) {
     // The shared daily text is written by the server only; members can read it but not change it.
@@ -267,7 +271,9 @@ async function resolvePlace(profile: ProfileRow): Promise<Place | null> {
     return { lat: profile.birth_lat, lon: profile.birth_lon, tz: profile.birth_tz };
   }
   if (!profile.birth_place) return null;
-  const place = await askJson<{ found: boolean; lat: number; lon: number; tz: string }>(
+  let place: { found: boolean; lat: number; lon: number; tz: string };
+  try {
+    place = await askJson<{ found: boolean; lat: number; lon: number; tz: string }>(
     "Verilen yer adının coğrafi konumunu ver. Yer adı tek başına bir Türkiye ili ya da ilçesi olabilir. Bulamazsan found=false döndür.",
     `Yer: ${profile.birth_place}. Enlem (lat), boylam (lon) ve IANA saat dilimi (tz, örn. Europe/Istanbul).`,
     "yer",
@@ -277,7 +283,12 @@ async function resolvePlace(profile: ProfileRow): Promise<Place | null> {
       required: ["found", "lat", "lon", "tz"],
       properties: { found: { type: "boolean" }, lat: { type: "number" }, lon: { type: "number" }, tz: { type: "string" } },
     },
-  );
+    );
+  } catch (error) {
+    // Missing geocoding must not block a usable planetary chart; omit only the ascendant.
+    console.error("Birth-place geocoding failed; continuing without ascendant:", error instanceof Error ? error.message : String(error));
+    return null;
+  }
   if (!place.found || Math.abs(place.lat) > 90 || Math.abs(place.lon) > 180) return null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   await supabaseAdmin.from("profiles").update({ birth_lat: place.lat, birth_lon: place.lon, birth_tz: place.tz }).eq("id", profile.id);
