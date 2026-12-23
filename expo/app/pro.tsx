@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -52,11 +52,21 @@ export default function Pro() {
   const [receiptPath, setReceiptPath] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  useEffect(() => {
-    getPaymentDetails()
-      .then(setPayment)
-      .catch(() => setPaymentFailed(true));
+  // Wait until the signed-in member has loaded before requesting bank details.
+  // This avoids a cold-start race where the API call runs before the session is ready.
+  const loadPaymentDetails = useCallback(async () => {
+    setPaymentFailed(false);
+    try {
+      setPayment(await getPaymentDetails());
+    } catch {
+      setPaymentFailed(true);
+    }
   }, []);
+
+  useEffect(() => {
+    if (!me) return;
+    void loadPaymentDetails();
+  }, [me, loadPaymentDetails]);
 
   const buy = async (plan: "fal" | "harita") => {
     setProblem(null);
@@ -168,7 +178,12 @@ export default function Pro() {
           ))}
           <View className="gap-item">
             {paymentFailed ? (
-              <Text className="text-muted-foreground">Havale bilgileri şu anda gösterilemiyor. Lütfen daha sonra tekrar deneyin.</Text>
+              <View className="gap-stack">
+                <Text className="text-muted-foreground">Havale bilgileri şu anda yüklenemedi.</Text>
+                <Button variant="ghost" onPress={() => void loadPaymentDetails()}>
+                  Havale bilgilerini yeniden yükle
+                </Button>
+              </View>
             ) : payment ? (
               <View className="gap-stack rounded-card bg-card p-inset">
                 <Heading>Havale/EFT bilgileri</Heading>
