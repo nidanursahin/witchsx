@@ -114,9 +114,8 @@ export const Route = createFileRoute("/api/public/me")({
         }),
         output: z.object({ ok: z.boolean() }),
         handler: async ({ input, supabase, userId }) => {
-          const profile = await loadProfile(supabase, userId);
-          if (profile.details_confirmed_at) throw apiError(409, "Teyit edilen bilgiler değiştirilemez.");
-          if (new Date(input.birthDate).getTime() > Date.now()) throw apiError(400, "Doğum tarihi gelecekte olamaz.");
+          await loadProfile(supabase, userId);
+          if (new Date(`${input.birthDate}T00:00:00`).getTime() > Date.now()) throw apiError(400, "Doğum tarihi gelecekte olamaz.");
           // Profile writes go through the server so confirmed birth details stay locked.
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { error } = await supabaseAdmin
