@@ -1,5 +1,6 @@
 // Sign-up with the birth details the account is created with; sign-in and sign-out live in supabase-auth.
-import { Linking, Platform } from "react-native";
+import * as Linking from "expo-linking";
+import { Platform } from "react-native";
 import { supabase } from "../integrations/supabase/client";
 
 export interface BirthDetails {
