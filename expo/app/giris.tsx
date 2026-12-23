@@ -83,9 +83,9 @@ export default function SignIn() {
         contentContainerStyle={[readable, { paddingHorizontal: space.margin, paddingTop: insets.top + space.group, paddingBottom: insets.bottom + space.group, gap: space.group }]}
       >
         <View className="items-center gap-stack">
-          <Image source={require("../assets/icon.png")} style={{ width: 72, height: 72, borderRadius: 20 }} contentFit="cover" accessibilityLabel="WİTCH" />
+          <Image source={require("../assets/icon.png")} style={{ width: 72, height: 72, borderRadius: 20 }} contentFit="cover" accessibilityLabel="WITCH" />
           <Text accessibilityRole="header" className="font-display text-[34px] leading-[42px] tracking-[6px] text-foreground">
-            WİTCH
+            WITCH
           </Text>
           <Text className="text-center text-muted-foreground">Fal ve astroloji, yalnızca size özel</Text>
         </View>

@@ -10,7 +10,7 @@ export const space = { inline: 4, stack: 8, item: 12, inset: 16, margin: 20, gro
 // One device pixel: the width of every separator line (`border-hairline`, `h-hairline` in classes).
 export const hairline = StyleSheet.hairlineWidth;
 
-// WİTCH: a soft fortune-teller's table at dusk — lilac ground, plum ink, rose accent, Marcellus lettering, things drift in gently.
+// WITCH: a soft fortune-teller's table at dusk — lilac ground, plum ink, rose accent, Marcellus lettering, things drift in gently.
 // Hex mirror of the RGB channels in global.css — change a token in both places.
 export const palette = {
   light: {
