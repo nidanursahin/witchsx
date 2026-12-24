@@ -100,7 +100,7 @@ export function NotificationBell() {
       hitSlop={10}
       style={{ minWidth: 44, height: 44, alignItems: "center", justifyContent: "center", marginRight: 8 }}
     >
-      <Text style={{ fontSize: 23 }}>♧</Text>
+      <Text style={{ fontSize: 23 }}>🔔</Text>
       {feed.unread > 0 ? (
         <View style={{ position: "absolute", top: 1, right: 0, minWidth: 17, height: 17, borderRadius: 9, backgroundColor: "#C04444", alignItems: "center", justifyContent: "center", paddingHorizontal: 3 }}>
           <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "700" }}>{feed.unread > 99 ? "99+" : feed.unread}</Text>
