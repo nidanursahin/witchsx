@@ -10,6 +10,7 @@ import { space, useThemeColors } from "@/lib/theme";
 
 type Notice = {
   id: string;
+  event_type: string;
   title: string;
   message: string;
   created_at: string;
@@ -46,7 +47,7 @@ function useNotificationFeed() {
     setFailed(false);
     try {
       const { data, error } = await (supabase.from(table as never) as any)
-        .select("id,title,message,created_at,read_at,related_id")
+        .select("id,event_type,title,message,created_at,read_at,related_id")
         .eq(ownerColumn, userId)
         .order("created_at", { ascending: false })
         .limit(50);
@@ -91,7 +92,6 @@ function useNotificationFeed() {
 export function NotificationBell() {
   const router = useRouter();
   const feed = useNotificationFeed();
-  if (feed.loading && feed.items.length === 0) return null;
   return (
     <Pressable
       accessibilityRole="button"
@@ -118,8 +118,8 @@ export default function NotificationsScreen() {
   const openNotice = async (item: Notice) => {
     if (!item.read_at) await feed.markRead(item.id);
     if (feed.admin) router.push("/yonetim");
-    else if (item.related_id) router.push("/seans");
-    else router.push("/pro");
+    else if (item.event_type.startsWith("payment_")) router.push("/pro");
+    else router.push("/seans");
   };
 
   return (
