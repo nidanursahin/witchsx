@@ -19,6 +19,7 @@ import { ExpandHost } from "../components/ui/ExpandCard";
 import { ReduceMotionSync, useEntranceReady } from "../lib/motion";
 import { navigationThemes, useAppColorScheme, useThemeColors } from "../lib/theme";
 import { ToastHost } from "../components/ui/Toast";
+import { NotificationBell } from "../components/witch/Notifications";
 import { LovableApiGate } from "../components/lovable-api-gate";
 import { Marcellus_400Regular, useFonts } from "@expo-google-fonts/marcellus";
 import { setTokenProvider } from "../lib/lovable-api";
@@ -107,6 +108,7 @@ export default function RootLayout() {
                     <Stack
                       screenOptions={{
                         headerShown: true,
+                        headerRight: () => <NotificationBell />,
                         headerShadowVisible: false,
                         headerBackTitle: "Geri",
                         headerTintColor: colors.primary,
@@ -125,6 +127,7 @@ export default function RootLayout() {
                       <Stack.Screen name="pro" options={{ title: "PRO üyelik" }} />
                       <Stack.Screen name="seans" options={{ title: "Canlı seans" }} />
                       <Stack.Screen name="yonetim" options={{ title: "Yönetim" }} />
+                      <Stack.Screen name="bildirimler" options={{ title: "Bildirimler" }} />
                       <Stack.Screen name="gizlilik" options={{ title: "Gizlilik politikası" }} />
                     </Stack>
                   </LovableApiGate>
