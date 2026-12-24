@@ -171,6 +171,19 @@ function TodayContent() {
                 ))}
               </View>
 
+              <View className="mt-inset gap-item rounded-card bg-card p-inset">
+                <Text className="font-semibold tracking-[1px]">FAL KOTALARINIZ</Text>
+                {fal.map((s) => (
+                  <View key={`quota-${s.kind}`} className="flex-row items-center justify-between gap-item">
+                    <Text>{metaOf(s.kind).title}</Text>
+                    <Text className={s.freeLeft === 0 ? "text-[13px] font-semibold text-muted-foreground" : "text-[13px] font-semibold text-primary"}>
+                      {quotaLabel(s)}
+                    </Text>
+                  </View>
+                ))}
+                <Text className="text-[12px] text-muted-foreground">Ücretsiz haklar tek seferliktir. PRO hakları aylık; rüya ve dert hakları günlük yenilenir.</Text>
+              </View>
+
               <Heading className="mt-group">Haritalar</Heading>
               <View className="mt-item">
                 <Group>
@@ -205,6 +218,28 @@ function TodayContent() {
       </ScrollView>
     </>
   );
+}
+
+function quotaLabel(service: Service): string {
+  const limits: Record<string, { free: number; pro: number }> = {
+    tarot: { free: 1, pro: 3 },
+    katina: { free: 1, pro: 3 },
+    iskambil: { free: 0, pro: 3 },
+    kahve: { free: 0, pro: 10 },
+    ruya: { free: 5, pro: 1 },
+    dert: { free: 0, pro: 1 },
+  };
+  const limit = limits[service.kind];
+  if (!limit) return service.planName;
+  if (service.freeLeft === 0) return service.tier === "pro" ? "Bu dönemki hak doldu" : "Ücretsiz hak doldu";
+  if (service.freeLeft !== null) {
+    const total = service.tier === "pro" ? limit.pro : limit.free;
+    const period = service.kind === "ruya" || service.kind === "dert"
+      ? (service.tier === "pro" ? "günlük" : "ücretsiz")
+      : (service.tier === "pro" ? "aylık" : "ücretsiz");
+    return `${service.freeLeft}/${total} ${period} hak`;
+  }
+  return service.locked ? `${service.planName} gerekli` : "Sınırsız";
 }
 
 function Tile({ service, onPress }: { service: Service; onPress: () => void }) {
