@@ -153,7 +153,7 @@ async function workersAiGenerate(
   }
 
   const schemaInstruction = options.schema
-    ? `\\n\\nYanıtını yalnızca geçerli JSON olarak ver. Markdown kod bloğu veya açıklama ekleme. Şu JSON Schema yapısına eksiksiz uy: ${JSON.stringify(options.schema)}`
+    ? `\n\nYanıtını yalnızca geçerli JSON olarak ver. Markdown kod bloğu veya açıklama ekleme. Şu JSON Schema yapısına eksiksiz uy: ${JSON.stringify(options.schema)}`
     : "";
   try {
     const result = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
@@ -192,6 +192,16 @@ async function askJson<T>(instructions: string, text: string, _name: string, sch
   try {
     return JSON.parse(output) as T;
   } catch {
+    // Models occasionally wrap otherwise-valid JSON in Markdown fences.
+    const first = output.indexOf("{");
+    const last = output.lastIndexOf("}");
+    if (first >= 0 && last > first) {
+      try {
+        return JSON.parse(output.slice(first, last + 1)) as T;
+      } catch {
+        // Fall through to the normal generation error.
+      }
+    }
     console.error("Workers AI returned invalid JSON.");
     throw apiError(502, "Yorum şu anda hazırlanamadı.");
   }
