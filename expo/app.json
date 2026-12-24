@@ -24,6 +24,7 @@
       "expo-asset",
       "expo-status-bar",
       "expo-web-browser",
+      "expo-notifications",
       "expo-image",
       "expo-font",
       [
