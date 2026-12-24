@@ -125,11 +125,14 @@ export const Route = createFileRoute("/api/public/admin/payments")({
           }
 
           const { user_id: member, plan } = decided.data;
-          const current = await supabase.from("subscriptions").select("active_until").eq("user_id", member).eq("plan", plan).maybeSingle();
+          // Membership writes are privileged admin operations: the session client is subject to
+          // member-level RLS and cannot create/update another member's subscription.
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const current = await supabaseAdmin.from("subscriptions").select("active_until").eq("user_id", member).eq("plan", plan).maybeSingle();
           const activeUntil = extendMembership(current.data?.active_until ?? null, new Date());
           const saved = current.error
             ? current
-            : await supabase.from("subscriptions").upsert({ user_id: member, plan, active_until: activeUntil }, { onConflict: "user_id,plan" });
+            : await supabaseAdmin.from("subscriptions").upsert({ user_id: member, plan, active_until: activeUntil }, { onConflict: "user_id,plan" });
           if (saved.error) {
             // The membership did not start, so the request goes back to waiting.
             await supabase.from("payment_requests").update({ status: "bekliyor" }).eq("id", input.id);
