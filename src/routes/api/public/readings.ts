@@ -51,7 +51,7 @@ export const Route = createFileRoute("/api/public/readings")({
           partner: z.object({ name: z.string().trim().min(1).max(80), birthDate: z.iso.date() }).optional(),
         }),
         output: Reading,
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
           const { kind } = input;
           const [profile, { plans }] = await Promise.all([loadProfile(supabase, userId), loadPlans(supabase, userId)]);
           if (!profile.details_confirmed_at) throw apiError(409, "Önce bilgilerinizi teyit edin.");
@@ -69,7 +69,7 @@ export const Route = createFileRoute("/api/public/readings")({
           if (NEEDS_TEXT.includes(kind) && !input.question) throw apiError(400, "Lütfen yazın.");
           if (kind === "kahve" && !input.photo) throw apiError(400, "Fincan fotoğrafı gerekli.");
 
-          const content = await generateReading(kind, access.tier, profile, input);
+          const content = await generateReading(kind, access.tier, profile, input, request);
           const { data, error } = await supabase
             .from("readings")
             .insert({ kind, question: input.question ?? null, content, tier: access.tier })
