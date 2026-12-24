@@ -1,3 +1,4 @@
+# Rebuild requested after the WITCH backend payment-approval fix.
 name: Build WITCH Android APK
 
 on:
