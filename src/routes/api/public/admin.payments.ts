@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/public/admin/payments")({
         name: "adminDecidePayment",
         input: z.object({ id: z.uuid(), approve: z.boolean() }),
         output: z.object({ id: z.uuid(), status: z.string(), activeUntil: z.iso.datetime({ offset: true }).nullable() }),
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
           await requireAdmin(supabase, userId);
           const status = input.approve ? "onaylandi" : "iptal";
           // Only a waiting request can be decided, so a second tap never extends a membership twice.
@@ -75,14 +75,64 @@ export const Route = createFileRoute("/api/public/admin/payments")({
             .maybeSingle();
           if (decided.error) throw decided.error;
           if (!decided.data) throw apiError(409, "Bu ödeme talebi daha önce sonuçlandırılmış.");
-          if (!input.approve) return { id: input.id, status, activeUntil: null };
+          if (!input.approve) {
+            // A rejection does not trigger a bank refund; tell the member to contact support for the manual refund process.
+            const resendApiKey = process.env["RESEND_API_KEY"];
+            if (resendApiKey) {
+              try {
+                const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+                const memberUser = await supabaseAdmin.auth.admin.getUserById(decided.data.user_id);
+                if (memberUser.error) {
+                  console.error("[admin-payments] Could not resolve member email:", memberUser.error);
+                } else {
+                  const email = memberUser.data.user.email;
+                  if (email) {
+                    const planName = PLAN_NAMES[decided.data.plan === "harita" ? "harita" : "fal"];
+                    const emailResponse = await fetch("https://api.resend.com/emails", {
+                      method: "POST",
+                      headers: {
+                        Authorization: `Bearer ${resendApiKey}`,
+                        "Content-Type": "application/json",
+                      },
+                      body: JSON.stringify({
+                        from: "WITCH <onboarding@resend.dev>",
+                        to: [email],
+                        subject: "WITCH - Ödeme talebiniz reddedildi",
+                        text: [
+                          "Merhaba,",
+                          "",
+                          `${planName} üyeliği için gönderdiğiniz havale dekontu onaylanmadı ve üyeliğiniz başlatılmadı.`,
+                          "",
+                          "Önemli: Bu bildirim otomatik para iadesi yapıldığı anlamına gelmez. Havale tutarınızın iadesi için snidanur02@gmail.com adresinden destek ekibimizle iletişime geçin.",
+                          "",
+                          "WITCH",
+                        ].join("\n"),
+                      }),
+                    });
+                    if (!emailResponse.ok) {
+                      console.error("[admin-payments] Rejection email failed:", emailResponse.status, await emailResponse.text());
+                    }
+                  }
+                }
+              } catch (emailError) {
+                // The payment decision is already saved; an email failure must not undo it.
+                console.error("[admin-payments] Could not send rejection email:", emailError);
+              }
+            } else {
+              console.error("[admin-payments] Rejection email skipped: RESEND_API_KEY is not configured.");
+            }
+            return { id: input.id, status, activeUntil: null };
+          }
 
           const { user_id: member, plan } = decided.data;
-          const current = await supabase.from("subscriptions").select("active_until").eq("user_id", member).eq("plan", plan).maybeSingle();
+          // Membership writes are privileged admin operations: the session client is subject to
+          // member-level RLS and cannot create/update another member's subscription.
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const current = await supabaseAdmin.from("subscriptions").select("active_until").eq("user_id", member).eq("plan", plan).maybeSingle();
           const activeUntil = extendMembership(current.data?.active_until ?? null, new Date());
           const saved = current.error
             ? current
-            : await supabase.from("subscriptions").upsert({ user_id: member, plan, active_until: activeUntil }, { onConflict: "user_id,plan" });
+            : await supabaseAdmin.from("subscriptions").upsert({ user_id: member, plan, active_until: activeUntil }, { onConflict: "user_id,plan" });
           if (saved.error) {
             // The membership did not start, so the request goes back to waiting.
             await supabase.from("payment_requests").update({ status: "bekliyor" }).eq("id", input.id);
