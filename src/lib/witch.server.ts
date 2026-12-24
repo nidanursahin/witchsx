@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 
-import { apiError } from "./api-route";
+import { ApiRouteError, apiError } from "./api-route";
 import {
   ascendant,
   aspects,
@@ -92,37 +92,37 @@ const VOICE =
   "Korkutucu ya da kesin hüküm veren ifadelerden kaçın; sağlık, hukuk ve para konularında kesin tavsiye verme. " +
   "Yalnızca bu kişi için yorum yap; başka biri adına fal ya da harita isteği gelirse nazikçe yalnızca kayıtlı kişi için bakabildiğini söyle.";
 
-type GeminiPart = { text?: string; inlineData?: { mimeType: string; data: string } };
+type WorkersAIMessageContent = string | Array<
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } }
+>;
 
-async function geminiGenerate(
+interface WorkersAIBinding {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+
+interface CloudflareRequest extends Request {
+  runtime?: { cloudflare?: { env?: { AI?: WorkersAIBinding } } };
+}
+
+async function workersAiGenerate(
   instructions: string,
   text: string,
   options: { schema?: Record<string, unknown>; image?: string } = {},
+  request?: Request,
 ): Promise<string> {
-  const apiKey = process.env["GEMINI_API_KEY"];
-  if (!apiKey) {
-    console.error("Gemini API is not configured: GEMINI_API_KEY is missing.");
-    throw apiError(503, "Yapay zekâ servisi henüz yapılandırılmadı.");
+  const ai = (request as CloudflareRequest | undefined)?.runtime?.cloudflare?.env?.AI;
+  if (!ai) {
+    throw apiError(503, "Yapay zekâ servisi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.");
   }
 
-  const parts: GeminiPart[] = [{ text }];
+  let userContent: WorkersAIMessageContent = text;
   if (options.image) {
-    let imageUrl = options.image;
-    let mimeType = "image/jpeg";
-    let data: string;
-
-    if (imageUrl.startsWith("data:")) {
-      const match = imageUrl.match(/^data:([^;]+);base64,(.+)$/);
-      if (!match) throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
-      const encodedMimeType = match[1];
-      const encodedData = match[2];
-      if (!encodedMimeType || !encodedData) throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
-      mimeType = encodedMimeType;
-      data = encodedData;
-    } else {
+    let imageDataUrl = options.image;
+    if (!imageDataUrl.startsWith("data:")) {
       let parsed: URL;
       try {
-        parsed = new URL(imageUrl);
+        parsed = new URL(imageDataUrl);
       } catch {
         throw apiError(400, "Fotoğraf adresi geçersiz.");
       }
@@ -131,75 +131,82 @@ async function geminiGenerate(
       }
       const imageResponse = await fetch(parsed.toString());
       if (!imageResponse.ok) throw apiError(400, "Fotoğraf yüklenemedi.");
-      mimeType = imageResponse.headers.get("content-type")?.split(";")[0] ?? "image/jpeg";
-      if (!mimeType.startsWith("image/")) throw apiError(400, "Yüklenen dosya bir fotoğraf değil.");
+      const mimeType = imageResponse.headers.get("content-type")?.split(";")[0] ?? "image/jpeg";
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+        throw apiError(400, "Yalnızca JPEG, PNG veya WebP fotoğraf yükleyebilirsiniz.");
+      }
       const bytes = new Uint8Array(await imageResponse.arrayBuffer());
       if (bytes.byteLength > 10 * 1024 * 1024) throw apiError(413, "Fotoğraf boyutu çok büyük.");
       let binary = "";
       for (let i = 0; i < bytes.length; i += 0x8000) {
         binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       }
-      data = btoa(binary);
+      imageDataUrl = `data:${mimeType};base64,${btoa(binary)}`;
+    } else if (!/^data:image\/(jpeg|png|webp);base64,/.test(imageDataUrl)) {
+      throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
     }
-    parts.push({ inlineData: { mimeType, data } });
+    userContent = [
+      { type: "text", text },
+      { type: "image_url", image_url: { url: imageDataUrl } },
+    ];
   }
 
-  const generationConfig: Record<string, unknown> = {
-    // Keep reasoning overhead low and leave enough room for the visible reading.
-    thinkingConfig: { thinkingLevel: "LOW" },
-    maxOutputTokens: 8192,
-  };
-  if (options.schema) {
-    generationConfig["responseMimeType"] = "application/json";
-    generationConfig["responseJsonSchema"] = options.schema;
-  }
-
-  let response: Response;
+  const schemaInstruction = options.schema
+    ? `\n\nYanıtını yalnızca geçerli JSON olarak ver. Markdown kod bloğu veya açıklama ekleme. Şu JSON Schema yapısına eksiksiz uy: ${JSON.stringify(options.schema)}`
+    : "";
   try {
-    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instructions }] },
-        contents: [{ role: "user", parts }],
-        generationConfig,
-      }),
-    });
+    const result = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: instructions + schemaInstruction },
+        { role: "user", content: userContent },
+      ],
+      max_completion_tokens: 8192,
+      temperature: 0.75,
+      chat_template_kwargs: { enable_thinking: false },
+    }) as { response?: string; result?: { response?: string }; choices?: Array<{ message?: { content?: string } }> };
+
+    const output =
+      result.response ??
+      result.result?.response ??
+      result.choices?.[0]?.message?.content ??
+      "";
+    if (!output.trim()) {
+      console.error("Workers AI returned an empty response.");
+      throw apiError(502, "Yorum şu anda hazırlanamadı.");
+    }
+    return output.trim();
   } catch (error) {
-    console.error("Gemini network error:", error instanceof Error ? error.message : String(error));
-    throw apiError(502, "Yapay zekâ servisine şu anda ulaşılamıyor.");
+    if (error instanceof ApiRouteError) throw error;
+    const status = typeof error === "object" && error !== null && "status" in error ? Number(error.status) : 0;
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("Cloudflare Workers AI request failed:", detail);
+    if (status === 429 || /daily.*allocation|neurons/i.test(detail)) {
+      throw apiError(503, "Günlük ücretsiz yapay zekâ kullanım sınırına ulaşıldı. Yarın tekrar deneyin.");
+    }
+    throw apiError(502, "Yapay zekâ servisine şu anda ulaşılamıyor. Lütfen biraz sonra tekrar deneyin.");
   }
-
-  if (!response.ok) {
-    const detail = (await response.text()).slice(0, 1200);
-    console.error(`Gemini API error [${response.status}]: ${detail}`);
-    throw apiError(502, "Yorum şu anda hazırlanamadı.");
-  }
-
-  const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
-  };
-  const output = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
-  if (!output) {
-    console.error("Gemini returned no text:", payload.candidates?.[0]?.finishReason ?? "unknown finish reason");
-    throw apiError(502, "Yorum şu anda hazırlanamadı.");
-  }
-  return output;
 }
 
-async function ask(instructions: string, text: string, image?: string): Promise<string> {
-  return geminiGenerate(instructions, text, image ? { image } : {});
+async function ask(instructions: string, text: string, image?: string, request?: Request): Promise<string> {
+  return workersAiGenerate(instructions, text, image ? { image } : {}, request);
 }
 
-async function askJson<T>(instructions: string, text: string, _name: string, schema: Record<string, unknown>): Promise<T> {
-  const output = await geminiGenerate(instructions, text, { schema });
+async function askJson<T>(instructions: string, text: string, _name: string, schema: Record<string, unknown>, request?: Request): Promise<T> {
+  const output = await workersAiGenerate(instructions, text, { schema }, request);
   try {
     return JSON.parse(output) as T;
   } catch {
-    console.error("Gemini returned invalid JSON.");
+    // Models occasionally wrap otherwise-valid JSON in Markdown fences.
+    const first = output.indexOf("{");
+    const last = output.lastIndexOf("}");
+    if (first >= 0 && last > first) {
+      try {
+        return JSON.parse(output.slice(first, last + 1)) as T;
+      } catch {
+        // Fall through to the normal generation error.
+      }
+    }
+    console.error("Workers AI returned invalid JSON.");
     throw apiError(502, "Yorum şu anda hazırlanamadı.");
   }
 }
@@ -216,7 +223,7 @@ export function istanbulDay(offsetDays = 0): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
-export async function dailyHoroscopes(supabase: Db, sign: string, days: string[]): Promise<Record<string, DayReading>> {
+export async function dailyHoroscopes(supabase: Db, sign: string, days: string[], request?: Request): Promise<Record<string, DayReading>> {
   const { data, error } = await supabase.from("daily_horoscopes").select("day, summary, advice").eq("sign", sign).in("day", days);
   if (error) throw error;
   const found: Record<string, DayReading> = {};
@@ -245,6 +252,7 @@ export async function dailyHoroscopes(supabase: Db, sign: string, days: string[]
         },
       },
     },
+    request,
   ).catch((error: unknown) => {
     // A cached today's horoscope must remain visible even if tomorrow's generation fails.
     console.error("Daily horoscope generation failed; keeping cached days:", error instanceof Error ? error.message : String(error));
@@ -269,7 +277,7 @@ interface Place {
   tz: string;
 }
 
-async function resolvePlace(profile: ProfileRow): Promise<Place | null> {
+async function resolvePlace(profile: ProfileRow, request?: Request): Promise<Place | null> {
   if (profile.birth_lat !== null && profile.birth_lon !== null && profile.birth_tz) {
     return { lat: profile.birth_lat, lon: profile.birth_lon, tz: profile.birth_tz };
   }
@@ -286,6 +294,7 @@ async function resolvePlace(profile: ProfileRow): Promise<Place | null> {
       required: ["found", "lat", "lon", "tz"],
       properties: { found: { type: "boolean" }, lat: { type: "number" }, lon: { type: "number" }, tz: { type: "string" } },
     },
+    request,
     );
   } catch (error) {
     // Missing geocoding must not block a usable planetary chart; omit only the ascendant.
@@ -306,11 +315,11 @@ interface Natal {
   ymd: [number, number, number];
 }
 
-async function natalOf(profile: ProfileRow): Promise<Natal> {
+async function natalOf(profile: ProfileRow, request?: Request): Promise<Natal> {
   if (!profile.birth_date) throw apiError(409, "Doğum tarihiniz eksik.");
   const [y = 2000, m = 1, d = 1] = profile.birth_date.split("-").map(Number);
   const [hh = 12, mm = 0] = profile.birth_time ? profile.birth_time.split(":").map(Number) : [12, 0];
-  const place = await resolvePlace(profile);
+  const place = await resolvePlace(profile, request);
   const birth = zonedToUtc(y, m, d, hh, mm, place?.tz ?? "Europe/Istanbul");
   const positions = positionsAt(birth);
   const timeKnown = profile.birth_time !== null;
@@ -364,6 +373,7 @@ export async function generateReadingFollowup(
   originalQuestion: string | null,
   originalContent: string,
   followupQuestion: string,
+  request?: Request,
 ): Promise<string> {
   const instructions =
     `${VOICE} Tamamlanmış bir fal/yorum hakkındaki ek soruyu yanıtlıyorsun. Usa il contesto della lettura originale, rispondi solo alla nuova domanda in modo chiaro e concreto in 2-4 paragrafi. Non contraddire il contenuto originale senza spiegare la sfumatura. Non inventare fatti certi sul futuro.`;
@@ -374,10 +384,10 @@ export async function generateReadingFollowup(
     `Lettura originale:\n${originalContent}`,
     `Yeni ek soru: ${followupQuestion}`,
   ].join("\n\n");
-  return ask(instructions, prompt);
+  return ask(instructions, prompt, undefined, request);
 }
 
-export async function generateReading(kind: Kind, tier: "free" | "pro", profile: ProfileRow, input: ReadingInput): Promise<string> {
+export async function generateReading(kind: Kind, tier: "free" | "pro", profile: ProfileRow, input: ReadingInput, request?: Request): Promise<string> {
   const person = who(profile);
   const fal = FAL_PROMPTS[kind];
   if (fal) {
@@ -385,13 +395,13 @@ export async function generateReading(kind: Kind, tier: "free" | "pro", profile:
     const lines = [person];
     if (input.cards?.length) lines.push(`Çekilen kartlar (sırasıyla): ${input.cards.join(", ")}.`);
     if (input.question) lines.push(`${kind === "ruya" ? "Rüya" : kind === "dert" ? "Anlattıkları" : "Soru"}: ${input.question}`);
-    const text = await ask(`${VOICE} ${fal}${length}`, lines.join("\n"), kind === "kahve" ? input.photo : undefined);
+    const text = await ask(`${VOICE} ${fal}${length}`, lines.join("\n"), kind === "kahve" ? input.photo : undefined, request);
     return input.cards?.length ? `Kartlarınız: ${input.cards.join(", ")}\n\n${text}` : text;
   }
 
   const prompt = CHART_PROMPTS[kind];
   if (!prompt) throw apiError(400, "Bilinmeyen yorum türü.");
-  const natal = await natalOf(profile);
+  const natal = await natalOf(profile, request);
   const now = new Date();
   const natalText = formatPositions(natal.positions);
   let facts = `Doğum haritası:\n${natalText}`;
@@ -437,6 +447,6 @@ export async function generateReading(kind: Kind, tier: "free" | "pro", profile:
     facts += `\n\n${shown}\n\nTransit açıları (gökyüzü → doğum haritası):\n${aspects(sky, natal.positions).join("\n")}`;
   }
 
-  const text = await ask(`${VOICE} ${prompt} Yalnızca verilen hesaplanmış konumları kullan; yeni konum uydurma.`, `${person}\nBugün: ${istanbulDay()}\n\n${facts}${note}`);
+  const text = await ask(`${VOICE} ${prompt} Yalnızca verilen hesaplanmış konumları kullan; yeni konum uydurma.`, `${person}\nBugün: ${istanbulDay()}\n\n${facts}${note}`, undefined, request);
   return `${shown}${note}\n\n${text}`;
 }
