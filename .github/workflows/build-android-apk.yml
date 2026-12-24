@@ -28,27 +28,21 @@ jobs:
         working-directory: expo
     steps:
       - uses: actions/checkout@v6
-
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Install Expo dependencies
         run: npm install --no-audit --no-fund
-
       - name: Type-check mobile app
         run: npm run typecheck
-
       - name: Configure EAS project
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest project:init --account iremakiskalioglu --non-interactive
-
+        run: npx --yes eas-cli@latest project:init --account nidanursahin --non-interactive
       - name: Set mobile build environment
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
@@ -69,17 +63,14 @@ jobs:
           };
           fs.writeFileSync("eas.json", JSON.stringify(config, null, 2) + "\n");
           NODE
-
       - name: Download previous WITCH APK for signing comparison
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download 51417341759 --repo nidanursahin/witchsx --name WITCH-APK --dir ../reference-apk
-
       - name: Build APK on GitHub runner (no EAS cloud build quota)
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx --yes eas-cli@latest build --platform android --profile preview --local --non-interactive --output ./WITCH.apk
-
       - name: Verify APK package and update signature
         run: |
           set -euo pipefail
@@ -90,23 +81,19 @@ jobs:
           test -x "$AAPT"
           test -s WITCH.apk
           test -s ../reference-apk/WITCH.apk
-
           APP_ID="$("$AAPT" dump badging WITCH.apk | sed -n "s/^package: name='\\([^']*\\)'.*/\\1/p" | head -n 1)"
           test "$APP_ID" = "app.pfa93682786a84fa9af9041c63897de3f"
-
           NEW_CERT="$("$APKSIGNER" verify --print-certs WITCH.apk | sed -n 's/.*SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]')"
           OLD_CERT="$("$APKSIGNER" verify --print-certs ../reference-apk/WITCH.apk | sed -n 's/.*SHA-256 digest: //p' | head -n 1 | tr '[:upper:]' '[:lower:]')"
           if [ -z "$NEW_CERT" ] || [ "$NEW_CERT" != "$OLD_CERT" ]; then
             echo "Signing certificate mismatch. Refusing to publish an APK that may require uninstalling the existing app." >&2
             exit 1
           fi
-
           echo "Package ID: $APP_ID"
           echo "Signing certificate matches the previously distributed APK."
           echo "APK SHA-256:"
           sha256sum WITCH.apk
           "$APKSIGNER" verify --verbose WITCH.apk
-
       - uses: actions/upload-artifact@v4
         with:
           name: WITCH-APK
