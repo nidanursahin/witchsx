@@ -101,18 +101,17 @@ interface WorkersAIBinding {
   run(model: string, input: Record<string, unknown>): Promise<unknown>;
 }
 
+interface CloudflareRequest extends Request {
+  runtime?: { cloudflare?: { env?: { AI?: WorkersAIBinding } } };
+}
+
 async function workersAiGenerate(
   instructions: string,
   text: string,
   options: { schema?: Record<string, unknown>; image?: string } = {},
+  request?: Request,
 ): Promise<string> {
-  let ai: WorkersAIBinding | undefined;
-  try {
-    const cloudflare = await import("cloudflare:workers");
-    ai = (cloudflare.env as { AI?: WorkersAIBinding }).AI;
-  } catch (error) {
-    console.error("Cloudflare Workers AI binding is unavailable:", error instanceof Error ? error.message : String(error));
-  }
+  const ai = (request as CloudflareRequest | undefined)?.runtime?.cloudflare?.env?.AI;
   if (!ai) {
     throw apiError(503, "Yapay zekâ servisi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.");
   }
@@ -183,12 +182,12 @@ async function workersAiGenerate(
   }
 }
 
-async function ask(instructions: string, text: string, image?: string): Promise<string> {
-  return workersAiGenerate(instructions, text, image ? { image } : {});
+async function ask(instructions: string, text: string, image?: string, request?: Request): Promise<string> {
+  return workersAiGenerate(instructions, text, image ? { image } : {}, request);
 }
 
-async function askJson<T>(instructions: string, text: string, _name: string, schema: Record<string, unknown>): Promise<T> {
-  const output = await workersAiGenerate(instructions, text, { schema });
+async function askJson<T>(instructions: string, text: string, _name: string, schema: Record<string, unknown>, request?: Request): Promise<T> {
+  const output = await workersAiGenerate(instructions, text, { schema }, request);
   try {
     return JSON.parse(output) as T;
   } catch {
@@ -219,7 +218,7 @@ export function istanbulDay(offsetDays = 0): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
-export async function dailyHoroscopes(supabase: Db, sign: string, days: string[]): Promise<Record<string, DayReading>> {
+export async function dailyHoroscopes(supabase: Db, sign: string, days: string[], request?: Request): Promise<Record<string, DayReading>> {
   const { data, error } = await supabase.from("daily_horoscopes").select("day, summary, advice").eq("sign", sign).in("day", days);
   if (error) throw error;
   const found: Record<string, DayReading> = {};
@@ -248,6 +247,7 @@ export async function dailyHoroscopes(supabase: Db, sign: string, days: string[]
         },
       },
     },
+    request,
   ).catch((error: unknown) => {
     // A cached today's horoscope must remain visible even if tomorrow's generation fails.
     console.error("Daily horoscope generation failed; keeping cached days:", error instanceof Error ? error.message : String(error));
@@ -272,7 +272,7 @@ interface Place {
   tz: string;
 }
 
-async function resolvePlace(profile: ProfileRow): Promise<Place | null> {
+async function resolvePlace(profile: ProfileRow, request?: Request): Promise<Place | null> {
   if (profile.birth_lat !== null && profile.birth_lon !== null && profile.birth_tz) {
     return { lat: profile.birth_lat, lon: profile.birth_lon, tz: profile.birth_tz };
   }
@@ -289,6 +289,7 @@ async function resolvePlace(profile: ProfileRow): Promise<Place | null> {
       required: ["found", "lat", "lon", "tz"],
       properties: { found: { type: "boolean" }, lat: { type: "number" }, lon: { type: "number" }, tz: { type: "string" } },
     },
+    request,
     );
   } catch (error) {
     // Missing geocoding must not block a usable planetary chart; omit only the ascendant.
@@ -309,11 +310,11 @@ interface Natal {
   ymd: [number, number, number];
 }
 
-async function natalOf(profile: ProfileRow): Promise<Natal> {
+async function natalOf(profile: ProfileRow, request?: Request): Promise<Natal> {
   if (!profile.birth_date) throw apiError(409, "Doğum tarihiniz eksik.");
   const [y = 2000, m = 1, d = 1] = profile.birth_date.split("-").map(Number);
   const [hh = 12, mm = 0] = profile.birth_time ? profile.birth_time.split(":").map(Number) : [12, 0];
-  const place = await resolvePlace(profile);
+  const place = await resolvePlace(profile, request);
   const birth = zonedToUtc(y, m, d, hh, mm, place?.tz ?? "Europe/Istanbul");
   const positions = positionsAt(birth);
   const timeKnown = profile.birth_time !== null;
@@ -367,6 +368,7 @@ export async function generateReadingFollowup(
   originalQuestion: string | null,
   originalContent: string,
   followupQuestion: string,
+  request?: Request,
 ): Promise<string> {
   const instructions =
     `${VOICE} Tamamlanmış bir fal/yorum hakkındaki ek soruyu yanıtlıyorsun. Usa il contesto della lettura originale, rispondi solo alla nuova domanda in modo chiaro e concreto in 2-4 paragrafi. Non contraddire il contenuto originale senza spiegare la sfumatura. Non inventare fatti certi sul futuro.`;
@@ -377,10 +379,10 @@ export async function generateReadingFollowup(
     `Lettura originale:\n${originalContent}`,
     `Yeni ek soru: ${followupQuestion}`,
   ].join("\n\n");
-  return ask(instructions, prompt);
+  return ask(instructions, prompt, undefined, request);
 }
 
-export async function generateReading(kind: Kind, tier: "free" | "pro", profile: ProfileRow, input: ReadingInput): Promise<string> {
+export async function generateReading(kind: Kind, tier: "free" | "pro", profile: ProfileRow, input: ReadingInput, request?: Request): Promise<string> {
   const person = who(profile);
   const fal = FAL_PROMPTS[kind];
   if (fal) {
@@ -388,13 +390,13 @@ export async function generateReading(kind: Kind, tier: "free" | "pro", profile:
     const lines = [person];
     if (input.cards?.length) lines.push(`Çekilen kartlar (sırasıyla): ${input.cards.join(", ")}.`);
     if (input.question) lines.push(`${kind === "ruya" ? "Rüya" : kind === "dert" ? "Anlattıkları" : "Soru"}: ${input.question}`);
-    const text = await ask(`${VOICE} ${fal}${length}`, lines.join("\n"), kind === "kahve" ? input.photo : undefined);
+    const text = await ask(`${VOICE} ${fal}${length}`, lines.join("\n"), kind === "kahve" ? input.photo : undefined, request);
     return input.cards?.length ? `Kartlarınız: ${input.cards.join(", ")}\n\n${text}` : text;
   }
 
   const prompt = CHART_PROMPTS[kind];
   if (!prompt) throw apiError(400, "Bilinmeyen yorum türü.");
-  const natal = await natalOf(profile);
+  const natal = await natalOf(profile, request);
   const now = new Date();
   const natalText = formatPositions(natal.positions);
   let facts = `Doğum haritası:\n${natalText}`;
@@ -440,6 +442,6 @@ export async function generateReading(kind: Kind, tier: "free" | "pro", profile:
     facts += `\n\n${shown}\n\nTransit açıları (gökyüzü → doğum haritası):\n${aspects(sky, natal.positions).join("\n")}`;
   }
 
-  const text = await ask(`${VOICE} ${prompt} Yalnızca verilen hesaplanmış konumları kullan; yeni konum uydurma.`, `${person}\nBugün: ${istanbulDay()}\n\n${facts}${note}`);
+  const text = await ask(`${VOICE} ${prompt} Yalnızca verilen hesaplanmış konumları kullan; yeni konum uydurma.`, `${person}\nBugün: ${istanbulDay()}\n\n${facts}${note}`, undefined, request);
   return `${shown}${note}\n\n${text}`;
 }
