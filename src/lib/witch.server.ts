@@ -92,37 +92,38 @@ const VOICE =
   "Korkutucu ya da kesin hüküm veren ifadelerden kaçın; sağlık, hukuk ve para konularında kesin tavsiye verme. " +
   "Yalnızca bu kişi için yorum yap; başka biri adına fal ya da harita isteği gelirse nazikçe yalnızca kayıtlı kişi için bakabildiğini söyle.";
 
-type GeminiPart = { text?: string; inlineData?: { mimeType: string; data: string } };
+type WorkersAIMessageContent = string | Array<
+  | { type: "text"; text: string }
+  | { type: "image_url"; image_url: { url: string } }
+>;
 
-async function geminiGenerate(
+interface WorkersAIBinding {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+}
+
+async function workersAiGenerate(
   instructions: string,
   text: string,
   options: { schema?: Record<string, unknown>; image?: string } = {},
 ): Promise<string> {
-  const apiKey = process.env["GEMINI_API_KEY"];
-  if (!apiKey) {
-    console.error("Gemini API is not configured: GEMINI_API_KEY is missing.");
-    throw apiError(503, "Yapay zekâ servisi henüz yapılandırılmadı.");
+  let ai: WorkersAIBinding | undefined;
+  try {
+    const cloudflare = await import("cloudflare:workers");
+    ai = (cloudflare.env as { AI?: WorkersAIBinding }).AI;
+  } catch (error) {
+    console.error("Cloudflare Workers AI binding is unavailable:", error instanceof Error ? error.message : String(error));
+  }
+  if (!ai) {
+    throw apiError(503, "Yapay zekâ servisi şu anda kullanılamıyor. Lütfen daha sonra tekrar deneyin.");
   }
 
-  const parts: GeminiPart[] = [{ text }];
+  let userContent: WorkersAIMessageContent = text;
   if (options.image) {
-    let imageUrl = options.image;
-    let mimeType = "image/jpeg";
-    let data: string;
-
-    if (imageUrl.startsWith("data:")) {
-      const match = imageUrl.match(/^data:([^;]+);base64,(.+)$/);
-      if (!match) throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
-      const encodedMimeType = match[1];
-      const encodedData = match[2];
-      if (!encodedMimeType || !encodedData) throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
-      mimeType = encodedMimeType;
-      data = encodedData;
-    } else {
+    let imageDataUrl = options.image;
+    if (!imageDataUrl.startsWith("data:")) {
       let parsed: URL;
       try {
-        parsed = new URL(imageUrl);
+        parsed = new URL(imageDataUrl);
       } catch {
         throw apiError(400, "Fotoğraf adresi geçersiz.");
       }
@@ -131,75 +132,67 @@ async function geminiGenerate(
       }
       const imageResponse = await fetch(parsed.toString());
       if (!imageResponse.ok) throw apiError(400, "Fotoğraf yüklenemedi.");
-      mimeType = imageResponse.headers.get("content-type")?.split(";")[0] ?? "image/jpeg";
-      if (!mimeType.startsWith("image/")) throw apiError(400, "Yüklenen dosya bir fotoğraf değil.");
+      const mimeType = imageResponse.headers.get("content-type")?.split(";")[0] ?? "image/jpeg";
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+        throw apiError(400, "Yalnızca JPEG, PNG veya WebP fotoğraf yükleyebilirsiniz.");
+      }
       const bytes = new Uint8Array(await imageResponse.arrayBuffer());
       if (bytes.byteLength > 10 * 1024 * 1024) throw apiError(413, "Fotoğraf boyutu çok büyük.");
       let binary = "";
       for (let i = 0; i < bytes.length; i += 0x8000) {
         binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       }
-      data = btoa(binary);
+      imageDataUrl = `data:${mimeType};base64,${btoa(binary)}`;
+    } else if (!/^data:image\/(jpeg|png|webp);base64,/.test(imageDataUrl)) {
+      throw apiError(400, "Fotoğraf biçimi desteklenmiyor.");
     }
-    parts.push({ inlineData: { mimeType, data } });
+    userContent = [
+      { type: "text", text },
+      { type: "image_url", image_url: { url: imageDataUrl } },
+    ];
   }
 
-  const generationConfig: Record<string, unknown> = {
-    // Keep reasoning overhead low and leave enough room for the visible reading.
-    thinkingConfig: { thinkingLevel: "LOW" },
-    maxOutputTokens: 8192,
-  };
-  if (options.schema) {
-    generationConfig["responseMimeType"] = "application/json";
-    generationConfig["responseJsonSchema"] = options.schema;
-  }
-
-  let response: Response;
+  const schemaInstruction = options.schema
+    ? `\\n\\nYanıtını yalnızca geçerli JSON olarak ver. Markdown kod bloğu veya açıklama ekleme. Şu JSON Schema yapısına eksiksiz uy: ${JSON.stringify(options.schema)}`
+    : "";
   try {
-    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instructions }] },
-        contents: [{ role: "user", parts }],
-        generationConfig,
-      }),
-    });
+    const result = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: instructions + schemaInstruction },
+        { role: "user", content: userContent },
+      ],
+      max_tokens: 8192,
+      temperature: 0.75,
+      chat_template_kwargs: { enable_thinking: false },
+    }) as { response?: string; result?: { response?: string }; choices?: Array<{ message?: { content?: string } }> };
+
+    const output =
+      result.response ??
+      result.result?.response ??
+      result.choices?.[0]?.message?.content ??
+      "";
+    if (!output.trim()) {
+      console.error("Workers AI returned an empty response.");
+      throw apiError(502, "Yorum şu anda hazırlanamadı.");
+    }
+    return output.trim();
   } catch (error) {
-    console.error("Gemini network error:", error instanceof Error ? error.message : String(error));
-    throw apiError(502, "Yapay zekâ servisine şu anda ulaşılamıyor.");
+    if (typeof error === "object" && error !== null && "status" in error) throw error;
+    console.error("Cloudflare Workers AI request failed:", error instanceof Error ? error.message : String(error));
+    throw apiError(502, "Yapay zekâ servisine şu anda ulaşılamıyor. Lütfen biraz sonra tekrar deneyin.");
   }
-
-  if (!response.ok) {
-    const detail = (await response.text()).slice(0, 1200);
-    console.error(`Gemini API error [${response.status}]: ${detail}`);
-    throw apiError(502, "Yorum şu anda hazırlanamadı.");
-  }
-
-  const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
-  };
-  const output = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
-  if (!output) {
-    console.error("Gemini returned no text:", payload.candidates?.[0]?.finishReason ?? "unknown finish reason");
-    throw apiError(502, "Yorum şu anda hazırlanamadı.");
-  }
-  return output;
 }
 
 async function ask(instructions: string, text: string, image?: string): Promise<string> {
-  return geminiGenerate(instructions, text, image ? { image } : {});
+  return workersAiGenerate(instructions, text, image ? { image } : {});
 }
 
 async function askJson<T>(instructions: string, text: string, _name: string, schema: Record<string, unknown>): Promise<T> {
-  const output = await geminiGenerate(instructions, text, { schema });
+  const output = await workersAiGenerate(instructions, text, { schema });
   try {
     return JSON.parse(output) as T;
   } catch {
-    console.error("Gemini returned invalid JSON.");
+    console.error("Workers AI returned invalid JSON.");
     throw apiError(502, "Yorum şu anda hazırlanamadı.");
   }
 }
