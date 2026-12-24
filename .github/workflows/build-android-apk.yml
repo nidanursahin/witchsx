@@ -47,7 +47,7 @@ jobs:
       - name: Configure EAS project
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx --yes eas-cli@latest project:init --account iremakalioglu --non-interactive
+        run: npx --yes eas-cli@latest project:init --account iremakiskalioglu --non-interactive
 
       - name: Set mobile build environment
         env:
@@ -70,8 +70,6 @@ jobs:
           fs.writeFileSync("eas.json", JSON.stringify(config, null, 2) + "\n");
           NODE
 
-      # This is the last previously distributed APK. Matching its signing
-      # certificate is required before publishing an in-place update.
       - name: Download previous WITCH APK for signing comparison
         env:
           GH_TOKEN: ${{ github.token }}
