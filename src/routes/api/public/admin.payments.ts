@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/public/admin/payments")({
         name: "adminDecidePayment",
         input: z.object({ id: z.uuid(), approve: z.boolean() }),
         output: z.object({ id: z.uuid(), status: z.string(), activeUntil: z.iso.datetime({ offset: true }).nullable() }),
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
           await requireAdmin(supabase, userId);
           const status = input.approve ? "onaylandi" : "iptal";
           // Only a waiting request can be decided, so a second tap never extends a membership twice.
@@ -75,7 +75,66 @@ export const Route = createFileRoute("/api/public/admin/payments")({
             .maybeSingle();
           if (decided.error) throw decided.error;
           if (!decided.data) throw apiError(409, "Bu ödeme talebi daha önce sonuçlandırılmış.");
-          if (!input.approve) return { id: input.id, status, activeUntil: null };
+          if (!input.approve) {
+            // A rejection does not trigger a bank refund; tell the member to contact support for the manual refund process.
+            const authHeader = request.headers.get("Authorization");
+            const supabaseUrl = process.env["SUPABASE_URL"];
+            const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+            const resendApiKey = process.env["RESEND_API_KEY"];
+            if (authHeader && supabaseUrl && publishableKey && resendApiKey) {
+              try {
+                const userResponse = await fetch(`${supabaseUrl}/auth/v1/user`, {
+                  headers: { apikey: publishableKey, Authorization: authHeader },
+                });
+                // The admin's auth token identifies the administrator, not the member.
+                // Resolve the member email with the service-role client instead.
+                if (!userResponse.ok) {
+                  console.error("[admin-payments] Could not validate admin session for rejection email:", userResponse.status);
+                } else {
+                  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+                  const memberUser = await supabaseAdmin.auth.admin.getUserById(decided.data.user_id);
+                  if (memberUser.error) {
+                    console.error("[admin-payments] Could not resolve member email:", memberUser.error);
+                  } else {
+                    const email = memberUser.data.user.email;
+                    if (email) {
+                      const planName = PLAN_NAMES[decided.data.plan === "harita" ? "harita" : "fal"];
+                      const emailResponse = await fetch("https://api.resend.com/emails", {
+                        method: "POST",
+                        headers: {
+                          Authorization: `Bearer ${resendApiKey}`,
+                          "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                          from: "WITCH <onboarding@resend.dev>",
+                          to: [email],
+                          subject: "WITCH - Ödeme talebiniz reddedildi",
+                          text: [
+                            "Merhaba,",
+                            "",
+                            `${planName} üyeliği için gönderdiğiniz havale dekontu onaylanmadı ve üyeliğiniz başlatılmadı.`,
+                            "",
+                            "Önemli: Bu bildirim otomatik para iadesi yapıldığı anlamına gelmez. Havale tutarınızın iadesi için snidanur02@gmail.com adresinden destek ekibimizle iletişime geçin.",
+                            "",
+                            "WITCH",
+                          ].join("\\n"),
+                        }),
+                      });
+                      if (!emailResponse.ok) {
+                        console.error("[admin-payments] Rejection email failed:", emailResponse.status, await emailResponse.text());
+                      }
+                    }
+                  }
+                }
+              } catch (emailError) {
+                // The payment decision is already saved; an email failure must not undo it.
+                console.error("[admin-payments] Could not send rejection email:", emailError);
+              }
+            } else {
+              console.error("[admin-payments] Rejection email skipped: missing auth or Resend configuration.");
+            }
+            return { id: input.id, status, activeUntil: null };
+          }
 
           const { user_id: member, plan } = decided.data;
           const current = await supabase.from("subscriptions").select("active_until").eq("user_id", member).eq("plan", plan).maybeSingle();
