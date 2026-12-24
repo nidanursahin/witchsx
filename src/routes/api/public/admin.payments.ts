@@ -62,7 +62,7 @@ export const Route = createFileRoute("/api/public/admin/payments")({
         name: "adminDecidePayment",
         input: z.object({ id: z.uuid(), approve: z.boolean() }),
         output: z.object({ id: z.uuid(), status: z.string(), activeUntil: z.iso.datetime({ offset: true }).nullable() }),
-        handler: async ({ input, supabase, userId, request }) => {
+        handler: async ({ input, supabase, userId }) => {
           await requireAdmin(supabase, userId);
           const status = input.approve ? "onaylandi" : "iptal";
           // Only a waiting request can be decided, so a second tap never extends a membership twice.
