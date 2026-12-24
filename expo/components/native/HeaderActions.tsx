@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 
 import { materialSymbol, symbolProps } from "@/lib/symbols";
 import { useThemeColors } from "@/lib/theme";
+import { NotificationBell } from "@/components/witch/Notifications";
 
 import { AnchoredMenu } from "./AnchoredMenu";
 import type { HeaderAction, HeaderActionsProps } from "./types";
@@ -18,6 +19,7 @@ export function HeaderActions({ actions, tint }: HeaderActionsProps) {
       options={{
         headerRight: () => (
           <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <NotificationBell />
             {actions.map((action) => (
               <ActionButton key={action.label} action={action} color={color} ripple={c.muted} />
             ))}
