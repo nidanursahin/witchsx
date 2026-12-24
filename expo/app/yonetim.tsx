@@ -165,7 +165,7 @@ function SessionCard({ session, onSaved }: { session: Session; onSaved: (next: S
         })}
       </View>
       <View className="gap-inline">
-        <Text className="text-[15px] text-muted-foreground">Üyeye yanıtınız (saat, ücret, görüşme bilgisi)</Text>
+        <Text className="text-[15px] text-muted-foreground">Üyeye yanıtınız (saat ve görüşme bilgisi; canlı seans ücreti 800 TL)</Text>
         <Input
           accessibilityLabel={`${session.memberName} için yanıt`}
           value={reply}
