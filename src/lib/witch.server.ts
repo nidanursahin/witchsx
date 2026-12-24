@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Database } from "@/integrations/supabase/types";
 
-import { apiError } from "./api-route";
+import { ApiRouteError, apiError } from "./api-route";
 import {
   ascendant,
   aspects,
@@ -176,8 +176,13 @@ async function workersAiGenerate(
     }
     return output.trim();
   } catch (error) {
-    if (typeof error === "object" && error !== null && "status" in error) throw error;
-    console.error("Cloudflare Workers AI request failed:", error instanceof Error ? error.message : String(error));
+    if (error instanceof ApiRouteError) throw error;
+    const status = typeof error === "object" && error !== null && "status" in error ? Number(error.status) : 0;
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error("Cloudflare Workers AI request failed:", detail);
+    if (status === 429 || /daily.*allocation|neurons/i.test(detail)) {
+      throw apiError(503, "Günlük ücretsiz yapay zekâ kullanım sınırına ulaşıldı. Yarın tekrar deneyin.");
+    }
     throw apiError(502, "Yapay zekâ servisine şu anda ulaşılamıyor. Lütfen biraz sonra tekrar deneyin.");
   }
 }
