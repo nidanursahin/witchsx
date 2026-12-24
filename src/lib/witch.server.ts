@@ -161,7 +161,7 @@ async function workersAiGenerate(
         { role: "system", content: instructions + schemaInstruction },
         { role: "user", content: userContent },
       ],
-      max_tokens: 8192,
+      max_completion_tokens: 8192,
       temperature: 0.75,
       chat_template_kwargs: { enable_thinking: false },
     }) as { response?: string; result?: { response?: string }; choices?: Array<{ message?: { content?: string } }> };
