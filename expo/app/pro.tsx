@@ -18,7 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { space } from "@/lib/theme";
 
 const INCLUDES: Record<string, string[]> = {
-  fal: ["Sınırsız tarot ve katina, ayrıntılı yorumlarıyla", "Kahve falı ve iskambil falı", "Sınırsız rüya yorumu", "Dert danışma"],
+  fal: ["Tarot: ayda 3 yorum", "Katina: ayda 3 yorum", "İskambil: ayda 3 yorum", "Kahve: ayda 10 yorum", "Rüya: günde 1 yorum", "Dert danışma: günde 1 kullanım"],
   harita: ["Yıldız haritası", "Kader matrisi ve sinastri haritası", "Ay takvimi ve burç yorumlaması", "Solar arc, solar return, lunar return", "Gezegen saatleri ve transit harita", "Dert danışma"],
 };
 
