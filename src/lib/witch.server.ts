@@ -92,20 +92,18 @@ const VOICE =
   "Korkutucu ya da kesin hüküm veren ifadelerden kaçın; sağlık, hukuk ve para konularında kesin tavsiye verme. " +
   "Yalnızca bu kişi için yorum yap; başka biri adına fal ya da harita isteği gelirse nazikçe yalnızca kayıtlı kişi için bakabildiğini söyle.";
 
-type GeminiPart = { text?: string; inlineData?: { mimeType: string; data: string } };
-
-async function geminiGenerate(
+async function aiGenerate(
   instructions: string,
   text: string,
   options: { schema?: Record<string, unknown>; image?: string } = {},
 ): Promise<string> {
-  const apiKey = process.env["GEMINI_API_KEY"];
+  const apiKey = process.env["GROQ_API_KEY"];
   if (!apiKey) {
-    console.error("Gemini API is not configured: GEMINI_API_KEY is missing.");
+    console.error("AI provider is not configured: GROQ_API_KEY is missing.");
     throw apiError(503, "Yapay zekâ servisi henüz yapılandırılmadı.");
   }
 
-  const parts: GeminiPart[] = [{ text }];
+  let userContent: string | Array<Record<string, unknown>> = text;
   if (options.image) {
     let imageUrl = options.image;
     let mimeType = "image/jpeg";
@@ -141,65 +139,74 @@ async function geminiGenerate(
       }
       data = btoa(binary);
     }
-    parts.push({ inlineData: { mimeType, data } });
+    userContent = [
+      { type: "text", text },
+      { type: "image_url", image_url: { url: `data:${mimeType};base64,${data}` } },
+    ];
   }
 
-  const generationConfig: Record<string, unknown> = {
-    // Keep reasoning overhead low and leave enough room for the visible reading.
-    thinkingConfig: { thinkingLevel: "LOW" },
-    maxOutputTokens: 8192,
+  const body: Record<string, unknown> = {
+    model: "qwen/qwen3.8-27b",
+    messages: [
+      { role: "system", content: instructions },
+      { role: "user", content: userContent },
+    ],
+    temperature: 0.7,
+    max_completion_tokens: 8192,
   };
   if (options.schema) {
-    generationConfig["responseMimeType"] = "application/json";
-    generationConfig["responseJsonSchema"] = options.schema;
+    body["response_format"] = {
+      type: "json_schema",
+      json_schema: {
+        name: "witch_structured_response",
+        strict: true,
+        schema: options.schema,
+      },
+    };
   }
 
   let response: Response;
   try {
-    response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+    response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "x-goog-api-key": apiKey,
+        authorization: `Bearer ${apiKey}`,
       },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: instructions }] },
-        contents: [{ role: "user", parts }],
-        generationConfig,
-      }),
+      body: JSON.stringify(body),
     });
   } catch (error) {
-    console.error("Gemini network error:", error instanceof Error ? error.message : String(error));
+    console.error("Groq network error:", error instanceof Error ? error.message : String(error));
     throw apiError(502, "Yapay zekâ servisine şu anda ulaşılamıyor.");
   }
 
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 1200);
-    console.error(`Gemini API error [${response.status}]: ${detail}`);
+    console.error(`Groq API error [${response.status}]: ${detail}`);
     throw apiError(502, "Yorum şu anda hazırlanamadı.");
   }
 
   const payload = (await response.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+    choices?: Array<{ message?: { content?: string | null }; finish_reason?: string }>;
   };
-  const output = payload.candidates?.[0]?.content?.parts?.map((part) => part.text ?? "").join("").trim() ?? "";
+  const output = payload.choices?.[0]?.message?.content?.trim() ?? "";
   if (!output) {
-    console.error("Gemini returned no text:", payload.candidates?.[0]?.finishReason ?? "unknown finish reason");
+    console.error("Groq returned no text:", payload.choices?.[0]?.finish_reason ?? "unknown finish reason");
     throw apiError(502, "Yorum şu anda hazırlanamadı.");
   }
   return output;
 }
 
 async function ask(instructions: string, text: string, image?: string): Promise<string> {
-  return geminiGenerate(instructions, text, image ? { image } : {});
+  return aiGenerate(instructions, text, image ? { image } : {});
 }
 
 async function askJson<T>(instructions: string, text: string, _name: string, schema: Record<string, unknown>): Promise<T> {
-  const output = await geminiGenerate(instructions, text, { schema });
+  const output = await aiGenerate(instructions, text, { schema });
   try {
     return JSON.parse(output) as T;
   } catch {
-    console.error("Gemini returned invalid JSON.");
+    console.error("Groq returned invalid JSON.");
     throw apiError(502, "Yorum şu anda hazırlanamadı.");
   }
 }
