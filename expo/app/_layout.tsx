@@ -2,7 +2,7 @@
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "../global.css";
 import Constants from "expo-constants";
-import { Stack, ThemeProvider } from "expo-router";
+import { Stack, ThemeProvider, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
 import { useEffect, useLayoutEffect } from "react";
@@ -25,6 +25,7 @@ import { Marcellus_400Regular, useFonts } from "@expo-google-fonts/marcellus";
 import { setTokenProvider } from "../lib/lovable-api";
 import { supabase } from "../integrations/supabase/client";
 import { registerWitchPushToken } from "../lib/push-notifications";
+import * as Notifications from "expo-notifications";
 
 // The backend API validates every signed-in request using its bearer token.
 // Resolve the current session for each call so refreshed tokens are always used.
@@ -75,6 +76,7 @@ export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
   const colors = useThemeColors();
+  const router = useRouter();
   const [fontsLoaded] = useFonts({ Marcellus_400Regular });
 
   useEffect(() => {
@@ -82,10 +84,25 @@ export default function RootLayout() {
       if (userId) void registerWitchPushToken(userId);
     };
     void supabase.auth.getSession().then(({ data }) => register(data.session?.user.id));
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      const eventType = response.notification.request.content.data?.event_type;
+      if (typeof eventType !== "string") {
+        router.push("/bildirimler");
+      } else if (["payment_approved", "payment_rejected"].includes(eventType)) {
+        router.push("/pro");
+      } else if (eventType.startsWith("session_")) {
+        router.push("/seans");
+      } else {
+        router.push("/yonetim");
+      }
+    });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       register(session?.user.id);
     });
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+      responseSubscription.remove();
+    };
   }, []);
 
   useLayoutEffect(() => {
