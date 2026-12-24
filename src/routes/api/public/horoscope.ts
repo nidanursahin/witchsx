@@ -12,12 +12,12 @@ export const Route = createFileRoute("/api/public/horoscope")({
       apiGet({
         name: "getDailyHoroscope",
         output: z.object({ sign: z.string(), today: Day, tomorrow: Day.nullable() }),
-        handler: async ({ supabase, userId }) => {
+        handler: async ({ supabase, userId, request }) => {
           const sign = signOf(await loadProfile(supabase, userId));
           if (!sign) throw apiError(409, "Doğum tarihiniz eksik.");
           const today = istanbulDay();
           const tomorrow = istanbulDay(1);
-          const days = await dailyHoroscopes(supabase, sign, [today, tomorrow]);
+          const days = await dailyHoroscopes(supabase, sign, [today, tomorrow], request);
           const now = days[today];
           if (!now) throw apiError(502, "Günlük yorum hazırlanamadı.");
           return { sign, today: now, tomorrow: days[tomorrow] ?? null };
