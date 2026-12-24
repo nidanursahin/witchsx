@@ -75,7 +75,7 @@ export default function Session() {
         {sent ? (
           <View className="gap-item rounded-card bg-accent p-inset">
             <Text className="font-display text-[22px] leading-[28px] text-accent-foreground">Talebiniz alındı</Text>
-            <Text className="text-accent-foreground">Size uygun saat için en kısa sürede dönüş yapılacak. Durumunu aşağıdan izleyebilirsiniz.</Text>
+            <Text className="text-accent-foreground">Canlı seans ücretimiz 800 TL’dir. Size uygun saat için en kısa sürede dönüş yapılacak. Durumunu aşağıdan izleyebilirsiniz.</Text>
             <Button variant="ghost" onPress={() => setSent(false)}>
               Yeni talep oluştur
             </Button>
@@ -84,7 +84,7 @@ export default function Session() {
           <View className="gap-inset">
             <View className="gap-stack">
               <Heading>Birebir canlı seans</Heading>
-              <Text className="text-muted-foreground">Konuyu ve size uygun zamanı yazın; seans saati ve ücreti için size dönüş yapılır.</Text>
+              <Text className="text-muted-foreground">Birebir canlı seans ücreti 800 TL’dir. Konunuzu ve size uygun zamanı yazın; talebiniz değerlendirildiğinde seans saati için size dönüş yapılır.</Text>
             </View>
             <View className="flex-row flex-wrap gap-stack" accessibilityRole="radiogroup">
               {TOPICS.map((t) => {
