@@ -3,7 +3,7 @@
     "name": "WITCH",
     "owner": "nidanursahin",
     "slug": "pfa93682786a84fa9af9041c63897de3f",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -38,6 +38,7 @@
     ],
     "android": {
       "package": "app.pfa93682786a84fa9af9041c63897de3f",
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png"
       }
