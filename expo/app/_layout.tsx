@@ -5,7 +5,7 @@ import Constants from "expo-constants";
 import { Stack, ThemeProvider } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colorScheme } from "nativewind";
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
@@ -24,6 +24,7 @@ import { LovableApiGate } from "../components/lovable-api-gate";
 import { Marcellus_400Regular, useFonts } from "@expo-google-fonts/marcellus";
 import { setTokenProvider } from "../lib/lovable-api";
 import { supabase } from "../integrations/supabase/client";
+import { registerWitchPushToken } from "../lib/push-notifications";
 
 // The backend API validates every signed-in request using its bearer token.
 // Resolve the current session for each call so refreshed tokens are always used.
@@ -75,6 +76,17 @@ export default function RootLayout() {
   const entranceReady = useEntranceReady();
   const colors = useThemeColors();
   const [fontsLoaded] = useFonts({ Marcellus_400Regular });
+
+  useEffect(() => {
+    const register = (userId: string | undefined) => {
+      if (userId) void registerWitchPushToken(userId);
+    };
+    void supabase.auth.getSession().then(({ data }) => register(data.session?.user.id));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      register(session?.user.id);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
