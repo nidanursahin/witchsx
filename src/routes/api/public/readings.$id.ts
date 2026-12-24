@@ -15,7 +15,7 @@ export const Route = createFileRoute("/api/public/readings/$id")({
         name: "getReading",
         input: z.object({ id: z.uuid() }),
         output: Reading,
-        handler: async ({ input, supabase, userId, request }) => {
+        handler: async ({ input, supabase, userId }) => {
           const { data, error } = await supabase
             .from("readings")
             .select("id, kind, question, content, tier, created_at")
@@ -51,7 +51,7 @@ export const Route = createFileRoute("/api/public/readings/$id")({
         name: "askReadingFollowup",
         input: z.object({ id: z.uuid(), question: z.string().trim().min(1).max(1200) }),
         output: z.object({ id: z.uuid(), question: z.string(), answer: z.string(), createdAt: z.iso.datetime({ offset: true }), remaining: z.number().int().min(0).max(2) }),
-        handler: async ({ input, supabase, userId }) => {
+        handler: async ({ input, supabase, userId, request }) => {
           const { data: reading, error: readingError } = await supabase
             .from("readings")
             .select("id, kind, question, content, tier")
